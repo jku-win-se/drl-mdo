@@ -56,7 +56,7 @@ import co.gongzh.procbridge.Handler;
  */
 public class MultiModelVecEnvironment extends Delegate {
    private static final boolean STEP_LOG = Boolean.getBoolean("momot.stepLog");
-   private static final int DEFAULT_MAX_FAILED_RETRIES = 20;
+   private static final int DEFAULT_MAX_FAILED_RETRIES = 10;
 
    private final String BASE_PATH = "output/nn_logs";
    private String WRITE_PATH = null;
@@ -509,10 +509,31 @@ public class MultiModelVecEnvironment extends Delegate {
          info.put("model", currentModelIdx[envIdx]);
          info.put("invalid", true);
          if(!invalidActionCostsStep) {
-            return new Object[] { JSONObject.NULL, 0.0, false, JSONObject.NULL, info };
+            return failedAttempt(envIdx, true, autoReset, info, JSONObject.NULL, JSONObject.NULL);
          }
          return invalidStep(envIdx, true, autoReset, info);
       }
+   }
+
+   /**
+    * An action that did not change the model: no transition, no budget use. After maxFailedRetries such
+    * attempts in a row, rejected rules and skipped actions alike, the episode ends, so the env cannot stall.
+    */
+   private Object[] failedAttempt(final int envIdx, final boolean compact, final boolean autoReset,
+         final JSONObject info, final Object noObs, final Object noCond) {
+      failedInARow[envIdx] = failedInARow[envIdx] + 1;
+      if(failedInARow[envIdx] < this.maxFailedRetries) {
+         return new Object[] { noObs, 0.0, false, noCond, info };
+      }
+      // Not an evaluation, so no FE: the model is unchanged and the step ends the episode with reward 0,
+      // so the client stores it as the episode's terminal transition.
+      failedInARow[envIdx] = 0;
+      info.put("retry_cap", true);
+      final Object[] rv = new Object[5];
+      rv[0] = encodeObservation(envIdx, envs.get(envIdx).getCurrentState(), compact);
+      rv[1] = 0.0;
+      rv[4] = info;
+      return finishStep(envIdx, compact, autoReset, rv, true);
    }
 
    /** One used step that leaves the model unchanged, returned as an ordinary transition. */
@@ -528,7 +549,11 @@ public class MultiModelVecEnvironment extends Delegate {
    }
 
    private Object[] finishStep(final int envIdx, final boolean compact, final boolean autoReset, final Object[] rv) {
-      final boolean done = noExecutions[envIdx].get() >= this.envMaxSteps[envIdx];
+      return finishStep(envIdx, compact, autoReset, rv, noExecutions[envIdx].get() >= this.envMaxSteps[envIdx]);
+   }
+
+   private Object[] finishStep(final int envIdx, final boolean compact, final boolean autoReset, final Object[] rv,
+         final boolean done) {
       rv[2] = done;
       if(done && STEP_LOG) {
          flushWriters();
@@ -624,23 +649,13 @@ public class MultiModelVecEnvironment extends Delegate {
             rv[4] = info;
 
             // A rule Henshin cannot apply is not a transition: no penalty and no budget use.
-            // After maxFailedRetries failures in a row, count one step so the env cannot stall.
             if(r.getState() == null) {
                log(envIdx, "Failed");
                info.put("invalid", true);
                if(invalidActionCostsStep) {
                   return invalidStep(envIdx, compact, autoReset, info);
                }
-               failedInARow[envIdx] = failedInARow[envIdx] + 1;
-               if(failedInARow[envIdx] < this.maxFailedRetries) {
-                  return new Object[] { false, 0.0, false, null, info };
-               }
-               failedInARow[envIdx] = 0;
-               noExecutions[envIdx].incrementAndGet();
-               System.out.println("Warning: environment " + envIdx + " failed " + this.maxFailedRetries
-                     + " transformations in a row; counting this attempt as one step with reward 0.");
-               rv[0] = false;
-               rv[1] = 0.0;
+               return failedAttempt(envIdx, compact, autoReset, info, false, null);
             } else {
                failedInARow[envIdx] = 0;
                noExecutions[envIdx].incrementAndGet();

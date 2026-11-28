@@ -37,11 +37,16 @@ public class MultiModelEnvServer {
       final List<SOEnvironment<TransformationSolution>> envs = new ArrayList<>();
       final List<IEGraphMultiDimensionalFitnessFunction> envFunctions = new ArrayList<>();
 
+      final Double constraintWeight = UseCase.potentialConstraintWeight(caseId);
       for(int i = 0; i < numEnvs; i++) {
          final UseCase.EnvConfig envConfig = UseCase.createEnvConfig(caseId, uc.inputModel);
-         envs.add(MomotUtil.initSOEnv(envConfig.moduleManager, envConfig.function, envConfig.fitnessAggregator,
-               envConfig.constraintAggregator, envConfig.fitnessScaler, envConfig.constraintScaler, null,
-               envConfig.encodingStrategyClass));
+         final SOEnvironment<TransformationSolution> env = MomotUtil.initSOEnv(envConfig.moduleManager,
+               envConfig.function, envConfig.fitnessAggregator, envConfig.constraintAggregator,
+               envConfig.fitnessScaler, envConfig.constraintScaler, null, envConfig.encodingStrategyClass);
+         if(constraintWeight != null) {
+            env.setPotentialReward(true, constraintWeight);
+         }
+         envs.add(env);
          envFunctions.add(envConfig.function);
       }
 
@@ -133,6 +138,13 @@ public class MultiModelEnvServer {
       runInfo.put("case", caseId);
       runInfo.put("eval_ports", evalPorts);
       runInfo.put("datasets", datasets);
+      final Double constraintWeight = UseCase.potentialConstraintWeight(caseId);
+      runInfo.put("reward_mode", constraintWeight == null ? "gated" : "potential");
+      if(constraintWeight != null) {
+         runInfo.put("constraint_weight", constraintWeight);
+      }
+      System.out.println("Reward: " + runInfo.getString("reward_mode")
+            + (constraintWeight == null ? "" : " (constraint weight " + constraintWeight + ")"));
       for(final String name : evalPaths.keySet()) {
          datasets.put(name, evalPaths.getString(name));
       }

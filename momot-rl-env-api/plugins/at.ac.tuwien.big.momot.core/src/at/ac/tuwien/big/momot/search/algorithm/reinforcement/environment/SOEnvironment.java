@@ -29,6 +29,15 @@ public class SOEnvironment<S extends Solution> extends AbstractEnvironment<S> im
    private double prevConstraintViolation = .0;
    private boolean applyRulesInPlace = false;
 
+   /**
+    * Potential-based reward: r = Phi(s) - Phi(s') with Phi = constraintWeight * C + F, on every step. The return
+    * then telescopes to Phi(s_0) - Phi(s_T), so only the final model counts. Off (default): the gated reward, where
+    * objectives only count while the model stays feasible.
+    */
+   private boolean potentialReward = false;
+   private double constraintWeight = 1.0;
+   private double prevPotential = .0;
+
    ToDoubleFunction<double[]> fitnessAggregator;
    ToDoubleFunction<double[]> constraintAggregator;
    ToDoubleFunction<EObject> fitnessScaler;
@@ -82,7 +91,28 @@ public class SOEnvironment<S extends Solution> extends AbstractEnvironment<S> im
    }
 
    private double calcReward(final S nextState, final boolean updatePrevs) {
+      if(potentialReward) {
+         final double phi = potential(this.retrieveObjectives(nextState), this.retrieveConstraints(nextState));
+         final double reward = prevPotential - phi;
+         if(updatePrevs) {
+            prevPotential = phi;
+         }
+         return reward;
+      }
       return this.determineRewardByFitnessFunction(nextState, updatePrevs);
+   }
+
+   /** Phi = constraintWeight * C + F. An undefined F (e.g. a std dev over no sprints) counts as 0. */
+   private double potential(final double[] objectives, final double[] constraints) {
+      final double c = this.constraintAggregator != null ? this.constraintAggregator.applyAsDouble(constraints) : 0.0;
+      if(!Double.isFinite(c)) {
+         throw new RuntimeException("Cannot evaluate constraint violations: Turns out as NaN/Infinity value");
+      }
+      double f = this.fitnessAggregator.applyAsDouble(objectives);
+      if(!Double.isFinite(f)) {
+         f = 0.0;
+      }
+      return constraintWeight * c + f;
    }
 
    private double calculateConstraintReward(final double constraintVal) {
@@ -225,6 +255,11 @@ public class SOEnvironment<S extends Solution> extends AbstractEnvironment<S> im
          prevFitness = 0;
       }
 
+      if(potentialReward) {
+         prevPotential = potential(this.adaptInitialObjectives(currentState.getObjectives()),
+               this.adaptInitialConstraints(currentState.getConstraints()));
+      }
+
       return currentState;
    }
 
@@ -250,6 +285,11 @@ public class SOEnvironment<S extends Solution> extends AbstractEnvironment<S> im
       }
 
       return objectives;
+   }
+
+   public void setPotentialReward(final boolean potentialReward, final double constraintWeight) {
+      this.potentialReward = potentialReward;
+      this.constraintWeight = constraintWeight;
    }
 
    public void setApplyRulesInPlace(final boolean applyRulesInPlace) {

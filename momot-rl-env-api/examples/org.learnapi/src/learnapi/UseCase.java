@@ -80,6 +80,8 @@ public enum UseCase {
 
             return new ConditionUtils().addCondition(0, "elements", "Sprint", LimitType.MAX, p.getMaxSprints())
                   .addCondition(2, "elements", "Sprint", LimitType.MIN, p.getMinSprints())
+                  // Add to an existing sprint only once minSprints exist (masked while count <= min - 1).
+                  .addCondition(3, "elements", "Sprint", LimitType.MIN, p.getMinSprints() - 1)
                   .addCondition(4, "elements", "Sprint", LimitType.MAX, p.getMaxSprints()).build();
          case "scrum-uc":
             final Plan p2 = (Plan) root;
@@ -138,6 +140,26 @@ public enum UseCase {
       }
    }
 
+   /**
+    * The reward of a case. null: gated delta reward (constraint delta while infeasible, objective delta only
+    * between feasible states). A number w: potential-based reward r = Phi(s) - Phi(s'), Phi = w * C + F, on
+    * every step, where C is the aggregated constraint violation and F the aggregated objectives.
+    *
+    * @param caseId
+    *           The case ID (cra, slb, scrum)
+    * @return The constraint weight w of the potential reward, or null for the gated reward
+    */
+   public static Double potentialConstraintWeight(final String caseId) {
+      switch(caseId.toLowerCase()) {
+         case "scrum":
+            // The gated reward made the first feasible plan's objectives a free baseline, which rewarded
+            // building a poor plan and repairing it afterwards.
+            return 5.0;
+         default:
+            return null;
+      }
+   }
+
    public static double[] constraintNormalizer(final String caseId, final EGraph graph) {
       switch(caseId.toLowerCase()) {
          case "cra":
@@ -171,9 +193,10 @@ public enum UseCase {
             final TransformationSearchOrchestration tso = icmt.tool.momot.demo.SOArchitectureSearch
                   .createOrchestration(modelPath, 1);
             config.function = tso.getFitnessFunction();
+            // Objectives: -Cohesion (maximized, stored negated), Coupling, length. The reward
+            // minimizes -Cohesion + Coupling = -CRA-Index, as before the split.
             config.fitnessAggregator = (final double[] objectiveVals) -> {
-               // return objectiveVals[0] + objectiveVals[1];
-               return objectiveVals[0];
+               return objectiveVals[0] + objectiveVals[1];
             };
             config.fitnessScaler = (final EObject m) -> {
                return 1.;
@@ -278,10 +301,9 @@ public enum UseCase {
             // .createOrchestration(Path.of("..", "org.cra2", "problem", inputModel + ".xmi").toString(), 1);
 
             uc.function = tso.getFitnessFunction();
+            // -Cohesion + Coupling = -CRA-Index (see createEnvConfig).
             uc.fitnessAggregator = (final double[] objectiveVals) -> {
-               // return objectiveVals[0] + objectiveVals[1];
-               return objectiveVals[0];
-
+               return objectiveVals[0] + objectiveVals[1];
             };
             uc.realFunction = uc.function;
             uc.moduleManager = tso.getModuleManager();
@@ -432,10 +454,9 @@ public enum UseCase {
             final TransformationSearchOrchestration tso = SOArchitectureSearch
                   .createOrchestration(xmiFiles[0].getPath(), 1);
             uc.function = tso.getFitnessFunction();
+            // -Cohesion + Coupling = -CRA-Index (see createEnvConfig).
             uc.fitnessAggregator = (final double[] objectiveVals) -> {
-               // return objectiveVals[0] + objectiveVals[1];
-               return objectiveVals[0];
-
+               return objectiveVals[0] + objectiveVals[1];
             };
             uc.realFunction = uc.function;
             uc.moduleManager = tso.getModuleManager();

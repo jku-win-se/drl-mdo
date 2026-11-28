@@ -81,9 +81,11 @@ public class SOArchitectureSearch {
 
    protected final static int POPULATION_SIZE = 100;
 
+   // Cohesion and Coupling are separate dimensions, both raw (unnormalized) as in the CRA-Index.
+   // The CRA-Index is Cohesion - Coupling; with maximized dimensions stored negated, it is -(obj[0] + obj[1]).
    protected static IFitnessDimension<TransformationSolution> _createObjective_0(
          final TransformationSearchOrchestration orchestration) {
-      return new AbstractEGraphFitnessDimension("CRA-Index",
+      return new AbstractEGraphFitnessDimension("Cohesion",
             at.ac.tuwien.big.moea.search.fitness.dimension.IFitnessDimension.FunctionType.Maximum) {
          @Override
          protected double internalEvaluate(final TransformationSolution solution) {
@@ -117,12 +119,12 @@ public class SOArchitectureSearch {
 
    protected static double _createObjectiveHelper_0(final TransformationSolution solution, final EGraph graph,
          final EObject root) {
-      return FitnessCalculator.calculateCRAIndex((ClassModel) root);
+      return FitnessCalculator.calculateCohesion((ClassModel) root);
    }
 
    protected static double _createObjectiveHelper_1(final TransformationSolution solution, final EGraph graph,
          final EObject root) {
-      return FitnessCalculator.calculateCouplingNorm((ClassModel) root);
+      return FitnessCalculator.calculateCoupling((ClassModel) root);
    }
 
    protected static IFitnessDimension<TransformationSolution> _createObjectiveHelper_2() {
@@ -165,7 +167,7 @@ public class SOArchitectureSearch {
          final TransformationSearchOrchestration orchestration) {
       final IEGraphMultiDimensionalFitnessFunction function = new EGraphMultiDimensionalFitnessFunction();
       function.addObjective(_createObjective_0(orchestration));
-      // function.addObjective(_createObjective_1(orchestration));
+      function.addObjective(_createObjective_1(orchestration));
       function.addObjective(_createObjective_2(orchestration));
 
       return function;
@@ -207,7 +209,7 @@ public class SOArchitectureSearch {
 
       final Map<IEnvironment.Type, IEnvironment<TransformationSolution>> env = envBuilder
             .fitnessAggregator((final double[] objectiveVals) -> {
-               return objectiveVals[0];
+               return objectiveVals[0] + objectiveVals[1]; // -(Cohesion - Coupling) = -CRA-Index
                // }).constraintAggregator((final double[] constraintVals) -> {
                // return constraintVals[0];
                // }).build();
