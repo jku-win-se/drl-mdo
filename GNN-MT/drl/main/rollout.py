@@ -165,6 +165,9 @@ class _Rollout:
         self.ep_lens = []
         self.skipped_invalid_steps = 0
         self.skipped_invalid_nodes = 0
+        # Episodes that ended on an action that cannot be stored (no legal node); they count toward
+        # n_steps, so an env whose actions keep failing that way cannot stall the rollout.
+        self.unstored_ends = np.zeros(num_envs, dtype=int)
         self.episodes_per_env = np.zeros(num_envs, dtype=int)
         self.last_done = np.zeros(num_envs, dtype=np.float32)
 
@@ -208,10 +211,16 @@ class RolloutCollector:
         self.episode_stats.start_rollout()
         rollout = _Rollout(self.num_envs, False, nqdm(total=self.timesteps_per_batch, position=0, leave=True))
 
-        def group_should_continue(indices):
-            return any(len(rollout.envs[i].obs) < self.n_steps for i in indices)
+        # The whole group steps until each of its envs stored n_steps. While an env whose actions fail
+        # catches up, the others overshoot: their extra steps are evaluated (FEs) and train too. The
+        # server ends an episode after 10 failures in a row, which bounds how far an env falls behind.
+        def envs_to_step(indices):
+            def short(i):
+                return len(rollout.envs[i].obs) + rollout.unstored_ends[i] < self.n_steps
 
-        self._step_until_done(group_should_continue, rollout)
+            return list(indices) if any(short(i) for i in indices) else []
+
+        self._step_until_done(envs_to_step, rollout)
         rollout.progress_bar.close()
         self.env.post_rollout()
         self.episode_stats.end_rollout()
@@ -250,11 +259,11 @@ class RolloutCollector:
         self.episode_stats.start_rollout()
         rollout = _Rollout(self.num_envs, True, nqdm(total=self.timesteps_per_batch, position=0, leave=True))
 
-        def group_should_continue(_indices):
+        def envs_to_step(indices):
             batch_full = len(rollout.completed.obs) >= self.timesteps_per_batch
-            return not (batch_full and all(count >= 1 for count in rollout.episodes_per_env))
+            return [] if batch_full and all(count >= 1 for count in rollout.episodes_per_env) else list(indices)
 
-        self._step_until_done(group_should_continue, rollout)
+        self._step_until_done(envs_to_step, rollout)
         rollout.progress_bar.close()
         self.env.post_rollout()
         self.episode_stats.end_rollout()
@@ -317,13 +326,15 @@ class RolloutCollector:
         self._steps_invalid = 0
         return {"invalid_action_share": share}
 
-    def _step_until_done(self, group_should_continue, rollout):
+    def _step_until_done(self, envs_to_step, rollout):
+        """Step each group's envs that ``envs_to_step`` returns, until it returns none for any group."""
         self.timers = StepTimers()
         groups = self.env.groups
         pending = [None] * len(groups)
         for group_index, group in enumerate(groups):
-            if group_should_continue(group):
-                pending[group_index] = self._act_on_group(group_index, group)
+            indices = envs_to_step(group)
+            if indices:
+                pending[group_index] = self._act_on_group(group_index, indices)
 
         while any(step is not None for step in pending):
             for group_index, group in enumerate(groups):
@@ -344,11 +355,12 @@ class RolloutCollector:
                         next_obs[local_i],
                         rollout,
                     )
-                if group_should_continue(group):
-                    pending[group_index] = self._act_on_group(group_index, group)
+                indices = envs_to_step(group)
+                if indices:
+                    pending[group_index] = self._act_on_group(group_index, indices)
 
     def _act_on_group(self, group_index, indices):
-        """Infer actions for a group and send them; the teacher-forcing copies get built meanwhile."""
+        """Infer actions for envs ``indices`` of a group and send them; the teacher-forcing copies get built meanwhile."""
         obs_g = [self.obs[i] for i in indices]
         t0 = time.perf_counter()
         (action, log_prob, node_mask), value = self.policy.get_action_and_value(obs_g)
@@ -358,7 +370,7 @@ class RolloutCollector:
             with_forced_action(obs_g[i], action[i], node_mask[i], self.pallete.max_len)
             for i in range(len(obs_g))
         ]
-        self.env.step_async_group(group_index, action)
+        self.env.step_async_group(group_index, action, env_indices=indices)
         return {"indices": indices, "action": action, "log_prob": log_prob, "value": value, "staged": staged}
 
     def record_transition(self, i, staged_obs, action, log_prob, value, rew, done, next_obs, rollout):
@@ -379,6 +391,10 @@ class RolloutCollector:
             rollout.skipped_invalid_nodes += 1
             self._advance_env(i, next_obs, rew, done, rollout)
             if done:
+                # The episode earned nothing after the env's last stored transition, so it ends there.
+                if rollout.envs[i].dones:
+                    rollout.envs[i].dones[-1] = 1.0
+                rollout.unstored_ends[i] += 1
                 self.reward_norm.end_of_episode(model)
                 self._finish_episode(i, model, rollout)
                 if rollout.full_episodes:

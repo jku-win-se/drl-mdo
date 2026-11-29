@@ -48,6 +48,7 @@ def model_config(hp, hidden_dim, time_feat_dim, time_scale):
         "graph_encoder": hp.graph_encoder,
         "encoder_heads": int(hp.encoder_heads),
         "encoder_layers": int(hp.encoder_layers),
+        "decoder_layers": int(hp.decoder_layers),
         "encoder_ff": hp.encoder_ff,
         "encoder_reverse_edges": hp.encoder_reverse_edges,
         "time_feat_dim": time_feat_dim,
@@ -222,6 +223,8 @@ class Policy:
             graph_encoder=config["graph_encoder"],
             encoder_heads=int(config["encoder_heads"]),
             encoder_layers=int(config["encoder_layers"]),
+            # Configs written before decoder_layers existed had 1-layer decoder RNNs.
+            decoder_layers=int(config.get("decoder_layers", 1)),
             encoder_ff=as_bool(config["encoder_ff"], False),
             encoder_reverse_edges=as_bool(config["encoder_reverse_edges"], False),
             time_feat_dim=int(config["time_feat_dim"]),

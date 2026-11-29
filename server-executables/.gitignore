@@ -3,3 +3,8 @@
 /build/
 /build.tmp/
 /server_output.log
+/build.new/
+/build.new.tmp/
+/build.old/
+/dist/
+/momot-dist-*.tar.gz

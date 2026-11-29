@@ -696,15 +696,16 @@ class ActionDecoder(nn.Module):
 class ARNodeDecoder(nn.Module):
     """Predicts a sequence of nodes conditioned on the action"""
 
-    def __init__(self, pallete, hidden_dim, rnn_layer="lstm", slot_embedding=True):
+    def __init__(self, pallete, hidden_dim, rnn_layer="lstm", slot_embedding=True, num_layers=1):
         super(ARNodeDecoder, self).__init__()
         self.greedy = False
+        self.num_layers = int(num_layers)
         self.pallete = pallete
         self.slot_embedding = slot_embedding
         if rnn_layer == "lstm":
-            self.rnn = nn.LSTM(hidden_dim, hidden_dim, 1, batch_first=True)
+            self.rnn = nn.LSTM(hidden_dim, hidden_dim, self.num_layers, batch_first=True)
         elif rnn_layer == "gru":
-            self.rnn = nn.GRU(hidden_dim, hidden_dim, 1, batch_first=True)
+            self.rnn = nn.GRU(hidden_dim, hidden_dim, self.num_layers, batch_first=True)
         else:
             raise ValueError("Unsupported RNN type. Use 'lstm' or 'gru'.")
 
@@ -768,12 +769,12 @@ class ARNodeDecoder(nn.Module):
 
         sos = torch.unsqueeze(emb_action, dim=1)
 
+        # Every RNN layer starts from the graph embedding: [num_layers, B, H].
+        h_t = h_G.unsqueeze(0).expand(self.num_layers, -1, -1).contiguous()
         if type(self.rnn) is nn.LSTM:
-            h_t = torch.unsqueeze(h_G, dim=0)
-            c_t = torch.zeros_like(h_t)
-            hidden = (h_t, c_t)
+            hidden = (h_t, torch.zeros_like(h_t))
         elif type(self.rnn) is nn.GRU:
-            hidden = torch.unsqueeze(h_G, dim=0)
+            hidden = h_t
 
         range_tensor = torch.arange(L, device=action.device).unsqueeze(0)
         seq_mask = range_tensor < len_seq.unsqueeze(1)
@@ -1281,9 +1282,11 @@ class ARValueDecoder(nn.Module):
         value_head="bins",
         num_bins=51,
         ordinal=True,
+        num_layers=1,
     ):
         super(ARValueDecoder, self).__init__()
         self.greedy = False
+        self.num_layers = int(num_layers)
         self.pallete = pallete
         self.value_head = value_head
         if value_head not in ("bins", "gaussian"):
@@ -1297,7 +1300,7 @@ class ARValueDecoder(nn.Module):
             self.transform = TanhTransform(cache_size=1)
 
         if rnn_layer == "lstm":
-            self.rnn = nn.LSTM(hidden_dim, hidden_dim, 1, batch_first=True)
+            self.rnn = nn.LSTM(hidden_dim, hidden_dim, self.num_layers, batch_first=True)
             self.context_encoder = nn.LSTM(
                 hidden_dim, hidden_dim, 1, batch_first=True, bidirectional=False
             )
@@ -1306,7 +1309,7 @@ class ARValueDecoder(nn.Module):
             init_layer(self.fc_context_c, gain=math.sqrt(2))
 
         elif rnn_layer == "gru":
-            self.rnn = nn.GRU(hidden_dim, hidden_dim, 1, batch_first=True)
+            self.rnn = nn.GRU(hidden_dim, hidden_dim, self.num_layers, batch_first=True)
             self.context_encoder = nn.GRU(
                 hidden_dim, hidden_dim, 1, batch_first=True, bidirectional=False
             )
@@ -1374,11 +1377,11 @@ class ARValueDecoder(nn.Module):
         return Categorical(logits=self._value_logits(feat))
 
     def _init_hidden(self, h_G):
+        # Every RNN layer starts from the graph embedding: [num_layers, B, H].
+        t_hidden_h = h_G.unsqueeze(0).expand(self.num_layers, -1, -1).contiguous()
         if type(self.rnn) is nn.LSTM:
-            t_hidden_h = torch.unsqueeze(h_G, dim=0)  # [1, B, H]
-            t_hidden_c = torch.zeros_like(t_hidden_h)
-            return (t_hidden_h, t_hidden_c)
-        return torch.unsqueeze(h_G, dim=0)  # [1, B, H]
+            return (t_hidden_h, torch.zeros_like(t_hidden_h))
+        return t_hidden_h
 
     def _selected_node_embeddings(self, node_embeddings, node_indicator, nodes_bs):
         selected_node_embeddings = node_embeddings * torch.sum(
@@ -1633,7 +1636,8 @@ class SharedEncoderAC(nn.Module):
         graph_encoder="sage",
         encoder_heads=4,
         encoder_layers=3,
-            encoder_ff=False,
+        decoder_layers=1,
+        encoder_ff=False,
         encoder_reverse_edges=False,
         time_feat_dim=0,
     ):
@@ -1668,6 +1672,7 @@ class SharedEncoderAC(nn.Module):
             node_decoder=node_decoder,
             attn_heads=attn_heads,
             attn_tanh_clip=attn_tanh_clip,
+            decoder_layers=decoder_layers,
         )
         self.critic = CriticHead(hidden_dim)
 
@@ -1774,7 +1779,8 @@ class SeparateEncoderAC(nn.Module):
         graph_encoder="sage",
         encoder_heads=4,
         encoder_layers=3,
-            encoder_ff=False,
+        decoder_layers=1,
+        encoder_ff=False,
         encoder_reverse_edges=False,
         time_feat_dim=0,
     ):
@@ -1812,6 +1818,7 @@ class SeparateEncoderAC(nn.Module):
             node_decoder=node_decoder,
             attn_heads=attn_heads,
             attn_tanh_clip=attn_tanh_clip,
+            decoder_layers=decoder_layers,
         )
         self.critic = CriticHead(hidden_dim)
 
@@ -1922,6 +1929,7 @@ class ActorHead(nn.Module):
         node_decoder="rnn",
         attn_heads=8,
         attn_tanh_clip=10.0,
+        decoder_layers=1,
     ):
         super(ActorHead, self).__init__()
         self.pallete = pallete
@@ -1939,7 +1947,8 @@ class ActorHead(nn.Module):
             )
         elif node_decoder == "rnn":
             self.node_decoder = ARNodeDecoder(
-                pallete, hidden_dim, rnn_layer, slot_embedding=slot_embedding
+                pallete, hidden_dim, rnn_layer, slot_embedding=slot_embedding,
+                num_layers=decoder_layers,
             )
         else:
             raise ValueError(
@@ -1952,6 +1961,7 @@ class ActorHead(nn.Module):
             value_head=value_head,
             num_bins=num_bins,
             ordinal=ordinal,
+            num_layers=decoder_layers,
         )
 
         self.emb_actions = nn.Embedding(num_actions, hidden_dim)

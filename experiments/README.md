@@ -69,26 +69,27 @@ python $A/runtimes.py        --runs $R/rq1a-* --out $O
 
 **You decide:** the encoder per domain. Set it in the `SEL` block of the later scripts, e.g. `cra) SEL="graph_encoder=gatv2" ;;`.
 
-## RQ1b: hyperparameter sensitivity, from the chosen encoder
+## RQ1b: hyperparameter sensitivity (GATv2 for CRA and SP, SAGE for SLB; RNN decoder)
 
 ```sh
-experiments/rq1b_sensitivity.sh $c
+for c in slb cra sp; do experiments/rq1b_sensitivity.sh $c 3; done    # 3 seeds per configuration
+for c in slb cra sp; do experiments/rq1b_sensitivity.sh $c 10; done   # later: adds seeds 4-10
 ```
 
-**Produces:** `$R/rq1b-*/<seed>-<ts>/`.
+One factor at a time around the RQ1a setting: lr 1e-3 / 1e-4 / 3e-5, width (`hidden_dim`) 32 / 128,
+depth (`encoder_layers`; the decoder RNNs keep 1 layer) 2 / 4, entropy coefficient 0.1 / 0.05 / 0.001. The RQ1a runs
+`rq1a-<case>-n20-p5-<encoder>-rnn` are the middle level of every factor (lr 3e-4, width 64, depth 3, entropy 0.01).
 
-**Analyze,** with the chosen encoder's RQ1a folder as the base setting:
+**Produces:** `$R/rq1b-<case>-<encoder>-{lr0.001,lr0.0001,lr0.00003,w32,w128,d2,d4,ent0.1,ent0.05,ent0.001}/<seed>-<ts>/`, files as in RQ1a.
+
+**Analyze** one factor per call with the scripts in `evaluation/scripts`, e.g. the learning rate for CRA or SP
+(SLB: `sage` in place of `gatv2`):
 
 ```sh
-O=evaluation/rq1-learnability/sensitivity/$c
-python $A/rank_configs.py --runs $R/rq1a-<chosen> $R/rq1b-* --out $O
-python $A/compare_hv.py   --runs $R/rq1a-<chosen> $R/rq1b-* --reference rq1a-<chosen> --out $O
-python $A/runtimes.py     --runs $R/rq1b-* --out $O
+R=(../../GNN-MT/models/rl/$c/rq1b-$c-gatv2-lr0.0001 ../../GNN-MT/models/rl/$c/rq1a-$c-n20-p5-gatv2-rnn \
+   ../../GNN-MT/models/rl/$c/rq1b-$c-gatv2-lr0.00003)
+python results_table.py --runs "${R[@]}" --out ../results/rq1b/$c/lr
 ```
-
-**Gives:** `$O/ranks.csv`, `ranks.tex`, `hv_test.csv`, `hv_test.tex`, `runtimes.csv`.
-
-**You decide:** the setting per domain. Add any changed values to `SEL` in the later scripts.
 
 ## RQ1c: masking on vs. off
 

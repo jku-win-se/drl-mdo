@@ -59,6 +59,7 @@ class Hyperparams:
     graph_encoder: str = "sage"
     encoder_heads: int = 4
     encoder_layers: int = 3
+    decoder_layers: int = 1  # layers of the RNNs of the node and value decoders
     encoder_ff: bool = False
     encoder_reverse_edges: bool = False
 
@@ -71,8 +72,8 @@ class Hyperparams:
 
     # Convergence: patience counts ticks, one tick per es_tick_episodes finished episodes.
     es_patience: int = 10
-    es_min_delta: float = 0.01
-    es_min_delta_rel: float = 0.01
+    es_min_delta: float = 0.001
+    es_min_delta_rel: float = 0.001
     es_window: int = 5
     es_warmup_episodes: int = 5
     es_tick_episodes: Optional[int] = None  # None: the number of envs
@@ -115,6 +116,7 @@ class Hyperparams:
         self.attn_tanh_clip = float(self.attn_tanh_clip)
         self.encoder_heads = int(self.encoder_heads)
         self.encoder_layers = int(self.encoder_layers)
+        self.decoder_layers = int(self.decoder_layers)
         self.target_kl = 0.0 if self.target_kl is None else float(self.target_kl)
         self.reward_clip = float(self.reward_clip)
         self.rew_norm_freeze_after = int(self.rew_norm_freeze_after)

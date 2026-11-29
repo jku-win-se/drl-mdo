@@ -313,8 +313,13 @@ class PPO:
         for epoch in range(self.hp.n_updates_per_iteration):
             epochs_run = epoch + 1
             np.random.shuffle(indices)
-            for start in range(0, len(obs), self.hp.mini_batch_size):
-                mb = np.asarray(indices[start : start + self.hp.mini_batch_size])
+            starts = list(range(0, len(obs), self.hp.mini_batch_size))
+            # A 1-sample tail minibatch makes advantages.std() NaN and poisons the weights; fold it into the previous one.
+            if len(starts) > 1 and len(obs) - starts[-1] < 2:
+                starts.pop()
+            for i, start in enumerate(starts):
+                end = starts[i + 1] if i + 1 < len(starts) else len(obs)
+                mb = np.asarray(indices[start:end])
                 kl_early_stop = not self._update_minibatch(
                     [obs[i] for i in mb],
                     act[mb],

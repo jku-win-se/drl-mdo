@@ -19,6 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import seaborn as sns
 from pymoo.indicators.hv import HV
 from scipy import stats
 
@@ -30,13 +31,11 @@ PHASE = re.compile(r"iter(\d+)-t(\d+)$")
 # setting: experiment folder name. path: <experiment>/<seed>-<ts>.
 Run = namedtuple("Run", "path setting seed case")
 
-# Fixed categorical order from the validated default palette. The line style is a second encoding,
-# so identity survives grayscale printing and color-vision differences.
-COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+# Plots: seaborn's whitegrid theme with its colorblind palette. The line style is a second encoding,
+# so identity survives grayscale printing.
+sns.set_theme(context="paper", style="whitegrid", palette="colorblind")
+COLORS = sns.color_palette("colorblind").as_hex()
 STYLES = ["-", "--", "-.", ":"]
-INK = "#0b0b0b"
-INK_SECONDARY = "#52514e"
-GRID = "#e3e2de"
 
 
 def find_runs(experiments):
@@ -187,10 +186,25 @@ def hypervolume(normalized_points):
 def primary_objective(case, points):
     """The reported raw objective, in its natural sign."""
     if case == "cra":
-        return -points[:, 0]  # Stored negated: this is the CRA-Index.
+        # Columns -Cohesion, Coupling, length: CRA-Index = Cohesion - Coupling. Runs before the split
+        # stored -CRA-Index, length.
+        if points.shape[1] >= 3:
+            return -(points[:, 0] + points[:, 1])
+        return -points[:, 0]
     if case in ("sp", "sp_uc"):
         return points[:, 0] + points[:, 1]
     return points[:, 0]
+
+
+def primary_points(case, points):
+    """Objectives (primary, solution length), both minimized: the scalar the environment optimizes.
+
+    CRA: -CRA-Index = -Cohesion + Coupling; SP: the sum of its first two columns. Other cases already
+    store (primary, length).
+    """
+    if case in ("cra", "sp", "sp_uc") and points.size and points.shape[1] >= 3:
+        return np.column_stack([points[:, 0] + points[:, 1], points[:, 2]])
+    return points
 
 
 def best_primary(case, points):
@@ -206,6 +220,40 @@ def a12(values_a, values_b, tolerance=TIE_TOLERANCE):
     wins = (difference > tolerance).sum()
     ties = (np.abs(difference) <= tolerance).sum()
     return float((wins + 0.5 * ties) / difference.size)
+
+
+def iqm(scores, axis=None):
+    """Interquartile mean (Agarwal et al., 2021): the mean of the middle 50% of the scores."""
+    return stats.trim_mean(scores, 0.25, axis=axis)
+
+
+def iqr(scores):
+    """Interquartile range Q3 - Q1 of all scores."""
+    q1, q3 = np.percentile(np.asarray(scores, dtype=np.float64).ravel(), [25, 75])
+    return float(q3 - q1)
+
+
+def bootstrap_indices(runs, tasks, resamples, seed):
+    """Stratified bootstrap (Agarwal et al., 2021): runs drawn with replacement, separately per task.
+
+    Shape (resamples, runs, tasks). Reuse it across FEs and metrics so every estimate sees the same
+    resamples.
+    """
+    return np.random.default_rng(seed).integers(0, runs, size=(resamples, runs, tasks))
+
+
+AGGREGATES = {"iqm": iqm, "mean": lambda scores, axis=None: np.mean(scores, axis=axis)}
+
+
+def stratified_ci(scores, indices, aggregate="iqm", confidence=0.95):
+    """Aggregate (iqm or mean) of a (runs, tasks) score matrix with its percentile bootstrap CI over ``indices``."""
+    statistic = AGGREGATES[aggregate]
+    scores = np.asarray(scores, dtype=np.float64)
+    resampled = scores[indices, np.arange(scores.shape[1])]  # (resamples, runs, tasks)
+    estimates = statistic(resampled.reshape(len(indices), -1), axis=1)
+    tail = (1 - confidence) / 2 * 100
+    low, high = np.percentile(estimates, [tail, 100 - tail])
+    return float(statistic(scores.ravel())), float(low), float(high)
 
 
 def holm(p_values):
@@ -264,21 +312,18 @@ def plot_curves(curves, path, title, x_label, y_label):
         part = curves[curves["setting"] == setting]
         color = COLORS[i % len(COLORS)]
         ax.fill_between(part["fe"], part["mean"] - part["std"], part["mean"] + part["std"],
-                        color=color, alpha=0.15, linewidth=0)
-        ax.plot(part["fe"], part["mean"], color=color, linewidth=1.6, linestyle=STYLES[i % len(STYLES)],
-                solid_capstyle="round", label=setting, marker="o" if len(part) == 1 else None, markersize=6)
-    ax.set_xlabel(x_label, color=INK_SECONDARY)
-    ax.set_ylabel(y_label, color=INK_SECONDARY)
-    ax.set_title(title, color=INK, fontsize=10, loc="left")
-    ax.grid(True, axis="y", color=GRID, linewidth=0.6)
-    ax.set_axisbelow(True)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(GRID)
-    ax.tick_params(colors=INK_SECONDARY, length=0)
+                        color=color, alpha=0.2, linewidth=0)
+        sns.lineplot(data=part, x="fe", y="mean", ax=ax, color=color, linewidth=1.6,
+                     linestyle=STYLES[i % len(STYLES)], label=setting, marker="o" if len(part) == 1 else None,
+                     markersize=6, errorbar=None)
+    ax.set_xlabel(x_label)
+    ax.set_ylabel(y_label)
+    ax.set_title(title, loc="left")
+    sns.despine(ax=ax)
     if len(settings) > 1:
-        ax.legend(frameon=False, fontsize=8, labelcolor=INK)
+        ax.legend(frameon=False)
+    elif ax.get_legend():
+        ax.get_legend().remove()
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -305,3 +350,180 @@ def summarize_curves(table, value="value"):
     grouped = table.groupby(["setting", "fe"])[value]
     return pd.DataFrame({"mean": grouped.mean(), "std": grouped.std(ddof=1).fillna(0.0),
                          "seeds": grouped.count()}).reset_index()
+
+
+def best_checkpoint(run):
+    """(update, FE) of the policy the run hands on: the last checkpoint row marked best."""
+    best = [row for row in checkpoint_log(run) if row["is_best"] == "True"]
+    if not best:
+        raise SystemExit(f"{run.path} marks no best checkpoint in checkpoints.csv")
+    return int(best[-1]["update"]), int(best[-1]["fe"])
+
+
+def best_checkpoint_fe(run):
+    """FE of the policy the run hands on."""
+    return best_checkpoint(run)[1]
+
+
+def hold_after_stop(fes, values, grid, best_fe):
+    """values at validation FEs read at the grid as a step curve; after the last phase, the best holds.
+
+    A stopped run keeps the value of the policy it hands on, so it still counts at later FEs.
+    """
+    fes, values = np.asarray(fes), np.asarray(values)
+    positions = np.searchsorted(fes, grid, side="right") - 1
+    if (positions < 0).any():
+        raise SystemExit("The FE grid starts before a run's first validation phase")
+    at_grid = values[positions].astype(np.float64)
+    at_grid[np.asarray(grid) > fes[-1]] = values[list(fes).index(best_fe)]
+    return at_grid
+
+
+def aggregate_curve(matrix, grid, resamples, seed, aggregate="iqm", confidence=0.95):
+    """Aggregate (iqm or mean) with its stratified bootstrap CI at each FE of the grid.
+
+    matrix: (runs, len(grid), tasks). With one task, this is the plain percentile bootstrap over runs.
+    """
+    runs, _, tasks = matrix.shape
+    indices = bootstrap_indices(runs, tasks, resamples, seed)
+    rows = [(x, *stratified_ci(matrix[:, g, :], indices, aggregate, confidence)) for g, x in enumerate(grid)]
+    return pd.DataFrame(rows, columns=["x", "value", "ci_low", "ci_high"])
+
+
+def add_curve_arguments(parser, curve="best-so-far"):
+    """Options shared by the over-training plots."""
+    parser.add_argument("--variant", default="stochastic", help="Validation variant: stochastic or greedy")
+    parser.add_argument("--x", choices=["updates", "fes"], default="updates",
+                        help="x-axis: PPO updates with FEs on a second axis (default), or FEs")
+    parser.add_argument("--curve", choices=["best-so-far", "current"], default=curve,
+                        help=f"best-so-far: running best per run; current: value of the current policy (default {curve})")
+    parser.add_argument("--after-stop", choices=["hold", "cap"], default="hold",
+                        help="hold: stopped runs keep their value (default); cap: end each curve at its shortest run")
+    parser.add_argument("--aggregate", choices=sorted(AGGREGATES), default="iqm",
+                        help="Statistic over runs: iqm (default) or mean")
+    parser.add_argument("--resamples", type=int, default=10000, help="Bootstrap resamples")
+    parser.add_argument("--seed", type=int, default=0, help="Seed of the bootstrap")
+    parser.add_argument("--title", help="Plot title")
+
+
+def curves_over_training(runs, points, options, hold="best-checkpoint"):
+    """Aggregate curve per configuration; returns (curves, stops, fe_axis).
+
+    points: {run: (updates, FEs, values)}, one entry per logged point. The x-axis is options.x.
+    best-so-far takes the running max per run. A stopped run holds its last best-so-far value, with
+    --curve current the value at its best checkpoint (hold="best-checkpoint") or its last value
+    (hold="last"). The grid is the union of all runs' x values. fe_axis is (updates, mean FE over runs)
+    to label FEs on a second axis, or None with --x fes.
+    """
+    column = 0 if options.x == "updates" else 1
+    values = {run: (np.asarray(p[column]), np.asarray(p[2], dtype=np.float64)) for run, p in points.items()}
+    if options.curve == "best-so-far":
+        values = {run: (x, np.maximum.accumulate(v)) for run, (x, v) in values.items()}
+    settings = list(dict.fromkeys(run.setting for run in runs))
+    labels = short_labels(settings)
+    grid = np.unique(np.concatenate([x for x, _ in values.values()]))
+    curves, stops = [], {}
+    for setting in settings:
+        group = sorted((run for run in runs if run.setting == setting), key=lambda run: run.seed)
+        run_stops = [values[run][0][-1].item() for run in group]
+        if options.after_stop == "cap":
+            setting_grid = grid[grid <= min(run_stops)]
+            stops[labels[setting]] = [min(run_stops)]
+        else:
+            setting_grid = grid
+            stops[labels[setting]] = run_stops
+        if options.curve == "best-so-far" or hold == "last":
+            held = {run: values[run][0][-1] for run in group}
+        else:
+            held = {run: best_checkpoint(run)[column] for run in group}
+        matrix = np.stack([hold_after_stop(*values[run], setting_grid, held[run]) for run in group])[:, :, None]
+        curve = aggregate_curve(matrix, setting_grid, options.resamples, options.seed, options.aggregate)
+        curve.insert(0, "configuration", labels[setting])
+        curve["runs"] = len(group)
+        curve["active"] = [sum(x <= stop for stop in run_stops) for x in setting_grid]
+        curves.append(curve)
+        print(f"{labels[setting]}: {len(group)} runs (seeds {[run.seed for run in group]}), "
+              f"stops at {options.x} {sorted(run_stops)}")
+    curves = pd.concat(curves, ignore_index=True)
+    fe_axis = None
+    if options.x == "updates":
+        pairs = pd.DataFrame(np.concatenate([np.column_stack(p[:2]) for p in points.values()]), columns=["u", "fe"])
+        mean_fe = pairs.groupby("u")["fe"].mean()
+        fe_axis = (mean_fe.index.to_numpy(np.float64), mean_fe.to_numpy(np.float64))
+        curves.insert(2, "fe_mean", np.interp(curves["x"], *fe_axis))
+    return curves.rename(columns={"x": "update" if options.x == "updates" else "fe"}), stops, fe_axis
+
+
+def write_curves(curves, stops, fe_axis, runs, options, name, kind, y_label):
+    """CSV and PDF named <name>_over_<x>_<variant>_<curve>_<aggregate>[_cap] in options.out."""
+    os.makedirs(options.out, exist_ok=True)
+    stem = f"{name}_over_{options.x}_{options.variant}_{options.curve}_{options.aggregate}" + (
+        "_cap" if options.after_stop == "cap" else "")
+    curves.to_csv(os.path.join(options.out, f"{stem}.csv"), index=False)
+    domain = "/".join(sorted({run.case for run in runs}))
+    if options.curve == "best-so-far":
+        kind, y_label = "best-so-far " + kind, "Best-so-far " + y_label[0].lower() + y_label[1:]
+    aggregate = "IQM" if options.aggregate == "iqm" else "Mean"
+    title = options.title or f"{domain}: {kind}, {aggregate} with 95% bootstrap CI"
+    plot_aggregate_curves(curves.rename(columns={"update": "x", "fe": "x"}), stops,
+                          os.path.join(options.out, f"{stem}.pdf"), title, y_label, fe_axis)
+    print(f"Written to {os.path.join(options.out, stem)}.pdf and .csv")
+
+
+def short_labels(settings):
+    """Settings without their shared prefix, cut at a '-': rq1a-sp-n20-sage-rnn -> sage-rnn."""
+    if len(settings) == 1:
+        return {settings[0]: settings[0]}
+    prefix = os.path.commonprefix(list(settings))
+    prefix = prefix[: prefix.rfind("-") + 1]
+    return {s: s[len(prefix):] or s for s in settings}
+
+
+def encodings(labels):
+    """Color by encoder, line style by decoder for labels <encoder>-<decoder>; else by position."""
+    parts = [label.rsplit("-", 1) for label in labels]
+    if all(len(p) == 2 for p in parts):
+        encoders = list(dict.fromkeys(p[0] for p in parts))
+        decoders = list(dict.fromkeys(p[1] for p in parts))
+        if len(encoders) <= len(COLORS) and len(decoders) <= len(STYLES):
+            return ({l: COLORS[encoders.index(p[0])] for l, p in zip(labels, parts)},
+                    {l: STYLES[decoders.index(p[1])] for l, p in zip(labels, parts)})
+    return ({l: COLORS[i % len(COLORS)] for i, l in enumerate(labels)},
+            {l: STYLES[i % len(STYLES)] for i, l in enumerate(labels)})
+
+
+def plot_aggregate_curves(curves, stops, path, title, y_label, fe_axis=None):
+    """One aggregate line per configuration with its CI band; an x marks where each run stopped.
+
+    curves: columns configuration, x, value, ci_low, ci_high. stops: {configuration: [stop x per run]}.
+    With fe_axis (updates, FEs), x is in updates and a second axis on top shows FEs in thousands;
+    without it, x is in FEs.
+    """
+    labels = list(dict.fromkeys(curves["configuration"]))
+    colors, styles = encodings(labels)
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    for label in labels:
+        part = curves[curves["configuration"] == label]
+        color = colors[label]
+        ax.fill_between(part["x"], part["ci_low"], part["ci_high"], color=color, alpha=0.2, linewidth=0,
+                        step="post")
+        sns.lineplot(data=part, x="x", y="value", ax=ax, color=color, linewidth=1.6, linestyle=styles[label],
+                     drawstyle="steps-post", label=label, errorbar=None)
+        for x in stops.get(label, []):
+            y = part["value"].values[np.searchsorted(part["x"].values, x, side="right") - 1]
+            ax.plot(x, y, marker="x", color=color, markersize=5, markeredgewidth=1.2, linestyle="none")
+    if fe_axis is None:
+        ax.set_xlabel("Training fitness evaluations")
+    else:
+        updates, fes = fe_axis
+        ax.set_xlabel("PPO updates")
+        top = ax.secondary_xaxis("top", functions=(lambda u: np.interp(u, updates, fes) / 1000,
+                                                   lambda k: np.interp(k * 1000, fes, updates)))
+        top.set_xlabel("Function evaluations (thousands)")
+    ax.set_ylabel(y_label)
+    ax.set_title(title, loc="left", y=1.0 if fe_axis is None else 1.2)
+    sns.despine(ax=ax, top=fe_axis is None)
+    ax.legend(frameon=False)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)

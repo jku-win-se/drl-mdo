@@ -1,17 +1,40 @@
 #!/usr/bin/env bash
-# Compile the RL environment server from source into server-executables/build/.
+# Compile the RL environment server from the MOMoT2 sources into server-executables/build/.
+#
+# Usage: build.sh [--frozen-rules] [--dist]
+#   --frozen-rules   keep the transformation rules in RULES_DIR instead of copying MOMoT2's
+#   --dist           also write a portable bundle to DIST_DIR and pack it as momot-dist-<commit>.tar.gz:
+#                    the build, the case folders for EA/Q-learning runs (bin/run-tuning.sh) and the
+#                    server (bin/run-server.sh). Running it needs only a JDK 17+, no Eclipse.
 #
 # Output:
 #   build/classes/   compiled server and case-study classes
-#   build/lib/       third-party jars (repo libs plus EMF, Henshin and OCL from Eclipse)
-#   build/VERSION    commit and dirty flag the build came from
+#   build/lib/       third-party jars (MOMoT2 libs plus EMF, Henshin and OCL from Eclipse)
+#   build/VERSION    MOMoT2 commit and dirty flag the build came from
+#   transformations/ the Henshin rules of the three cases, copied from MOMoT2's example bundles;
+#                    the server loads them relative to its working directory (server-executables/)
 #
-# The result is self-contained, so build/ can be copied to a machine without Eclipse.
+# The result is self-contained, so build/ and transformations/ can be copied to a machine
+# without Eclipse.
 #
 # Settings, from .env or the environment:
 #   JAVA_BIN         path to the java binary (javac must sit next to it)
 #   ECLIPSE_PLUGINS  plugins/ folder of an Eclipse Modeling install with Henshin
+#   MOMOT_ROOT       MOMoT2 checkout (branch with examples/org.learnapi)
+#   BUILD_DIR        output folder (default: server-executables/build)
+#   RULES_DIR        folder the rules are copied to (default: server-executables/transformations)
+#   DIST_DIR         bundle folder for --dist (default: server-executables/dist)
 set -euo pipefail
+
+FROZEN_RULES=false
+MAKE_DIST=false
+for arg in "$@"; do
+  case "$arg" in
+    --frozen-rules) FROZEN_RULES=true ;;
+    --dist) MAKE_DIST=true ;;
+    *) echo "Unknown argument: $arg" >&2; exit 1 ;;
+  esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -19,6 +42,9 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 : "${ECLIPSE_PLUGINS:?Set ECLIPSE_PLUGINS in .env to the plugins/ folder of an Eclipse Modeling install}"
 [[ -d "$ECLIPSE_PLUGINS" ]] || { echo "Error: ECLIPSE_PLUGINS not found: $ECLIPSE_PLUGINS" >&2; exit 1; }
+: "${MOMOT_ROOT:?Set MOMOT_ROOT in .env to the MOMoT2 checkout}"
+[[ -d "$MOMOT_ROOT/examples/org.learnapi" ]] || {
+  echo "Error: $MOMOT_ROOT has no examples/org.learnapi (wrong path or branch?)" >&2; exit 1; }
 
 JAVAC="javac"
 if [[ -n "${JAVA_BIN:-}" ]]; then
@@ -26,44 +52,39 @@ if [[ -n "${JAVA_BIN:-}" ]]; then
 fi
 command -v "$JAVAC" >/dev/null || { echo "Error: javac not found: $JAVAC" >&2; exit 1; }
 
-API="$ROOT/momot-rl-env-api"
-BUILD="$SCRIPT_DIR/build"
+BUILD="${BUILD_DIR:-$SCRIPT_DIR/build}"
+RULES="${RULES_DIR:-$SCRIPT_DIR/transformations}"
 TMP="$BUILD.tmp"
 rm -rf "$TMP"
 mkdir -p "$TMP/classes" "$TMP/lib"
 
+M="$MOMOT_ROOT"
 SOURCE_DIRS=(
-  "$API/plugins/at.ac.tuwien.big.moea/src"
-  "$API/plugins/at.ac.tuwien.big.momot.core/src"
-  "$API/examples/org.cra2/src"
-  "$API/examples/org.cra2/src-gen"
-  "$API/examples/org.scrum/src"
-  "$API/examples/org.scrum/src-gen"
-  "$API/examples/org.scrum/xtend-gen"
-  "$API/examples/at.ac.tuwien.big.momot.examples.stack/src"
-  # momot.core imports the encoding strategies of these domains.
-  "$API/examples/at.ac.tuwien.big.momot.examples.pacman/src"
-  "$API/examples/at.ac.tuwien.big.momot.examples.container/src"
-  "$API/examples/at.ac.tuwien.big.momot.examples.refactoring/src"
-  "$API/examples/org.learnapi/src"
-  "$API/examples/org.learnapi/src-gen"
+  "$M/plugins/at.ac.tuwien.big.moea/src"
+  "$M/plugins/at.ac.tuwien.big.momot.core/src"
+  "$M/plugins/at.ac.tuwien.big.momot.learn/src"
+  "$M/examples/at.ac.tuwien.big.momot.examples.cra/src"
+  "$M/examples/at.ac.tuwien.big.momot.examples.cra/src-gen"
+  "$M/examples/org.scrum/src"
+  "$M/examples/org.scrum/src-gen"
+  "$M/examples/org.scrum/xtend-gen"
+  "$M/examples/at.ac.tuwien.big.momot.examples.stack/src"
+  "$M/examples/at.ac.tuwien.big.momot.examples.stack/src-gen"
+  "$M/examples/at.ac.tuwien.big.momot.examples.stack/xtend-gen"
+  "$M/examples/org.learnapi/src"
 )
 
-# Jars the plugins' .classpath files list.
+# Jars the plugins' Bundle-ClassPath lists (MOEA Framework 5.1 and its dependencies, org.json).
 REPO_JARS=(
-  "$API/plugins/at.ac.tuwien.big.moea/lib/moeaframework-2.13.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/JMetal-4.3.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/commons-cli-1.3.1.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/commons-codec-1.8.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/commons-io-2.4.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/commons-lang3-3.4.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/commons-math3-3.6.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/guava-18.0.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/jcommon-1.0.23.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/jfreechart-1.0.19.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/rsyntaxtextarea.jar"
-  "$API/plugins/at.ac.tuwien.big.moea/lib/procbridge-1.1.1.jar"
-  "$API/plugins/deeplearning4j.rl.libs/"*.jar
+  "$M/plugins/at.ac.tuwien.big.moea/lib/"*.jar
+  "$M/plugins/at.ac.tuwien.big.momot.learn/lib/"*.jar
+)
+
+# Rules of the three cases: source in MOMoT2 -> file name in RULES_DIR.
+RULE_FILES=(
+  "$M/examples/at.ac.tuwien.big.momot.examples.cra/transformations/architecture.henshin"
+  "$M/examples/org.scrum/transformations/sprint-mutation2.henshin"
+  "$M/examples/at.ac.tuwien.big.momot.examples.stack/model/stack.henshin"
 )
 
 # Eclipse bundles by symbolic name; the newest version of each is used.
@@ -115,14 +136,49 @@ done
 
 # Service registrations (Henshin's JavaScript engine lookup).
 mkdir -p "$TMP/classes/META-INF/services"
-cp "$API/plugins/at.ac.tuwien.big.momot.core/META-INF/services/"* "$TMP/classes/META-INF/services/"
+cp "$M/plugins/at.ac.tuwien.big.momot.core/META-INF/services/"* "$TMP/classes/META-INF/services/"
 
 {
-  git -C "$ROOT" rev-parse HEAD
-  git -C "$ROOT" status --porcelain -- momot-rl-env-api | grep -q . && echo dirty || echo clean
+  echo "momot2 $(git -C "$M" rev-parse HEAD) $(git -C "$M" branch --show-current)"
+  git -C "$M" status --porcelain --untracked-files=no | grep -q . && echo dirty || echo clean
+  if $FROZEN_RULES; then echo "rules frozen"; else echo "rules momot2"; fi
 } > "$TMP/VERSION"
 
 rm -f "$SOURCES"
 rm -rf "$BUILD"
 mv "$TMP" "$BUILD"
 echo "Built $BUILD ($(ls "$BUILD/lib" | wc -l) jars)."
+
+if $FROZEN_RULES; then
+  echo "Kept the rules in $RULES (--frozen-rules)."
+else
+  mkdir -p "$RULES"
+  for rule in "${RULE_FILES[@]}"; do
+    cp "$rule" "$RULES/"
+  done
+  echo "Copied the MOMoT2 rules to $RULES."
+fi
+
+if $MAKE_DIST; then
+  DIST="${DIST_DIR:-$SCRIPT_DIR/dist}"
+  rm -rf "$DIST"
+  mkdir -p "$DIST/cases/cra/problem" "$DIST/cases/cra/transformations" "$DIST/cases/sp/model" \
+    "$DIST/cases/sp/transformations" "$DIST/cases/slb/model/model" "$DIST/transformations" "$DIST/bin"
+  cp -r "$BUILD/classes" "$BUILD/lib" "$BUILD/VERSION" "$DIST/"
+  # Case folders: the working directories of the tuning mains (they read problem/ or model/ and
+  # transformations/ relative to it, and write output/tuning/).
+  cp "$M/examples/at.ac.tuwien.big.momot.examples.cra/problem/"*.xmi "$DIST/cases/cra/problem/"
+  cp "$M/examples/at.ac.tuwien.big.momot.examples.cra/transformations/architecture.henshin" "$DIST/cases/cra/transformations/"
+  cp "$M/examples/org.scrum/model/"*.xmi "$DIST/cases/sp/model/"
+  cp "$M/examples/org.scrum/transformations/sprint-mutation2.henshin" "$DIST/cases/sp/transformations/"
+  # The stack example loads its units and models relative to model/, so its instances are in model/model/.
+  cp "$M/examples/at.ac.tuwien.big.momot.examples.stack/model/stack.henshin" "$DIST/cases/slb/model/"
+  cp "$M/examples/at.ac.tuwien.big.momot.examples.stack/model/model/"*.xmi "$DIST/cases/slb/model/model/"
+  # Rules of the server, which runs from DIST.
+  cp "$RULES/"*.henshin "$DIST/transformations/"
+  cp "$SCRIPT_DIR/dist-bin/"*.sh "$DIST/bin/"
+  chmod +x "$DIST/bin/"*.sh
+  TARBALL="$SCRIPT_DIR/momot-dist-$(git -C "$M" rev-parse --short HEAD).tar.gz"
+  tar -czf "$TARBALL" -C "$(dirname "$DIST")" "$(basename "$DIST")"
+  echo "Bundle in $DIST, packed as $TARBALL ($(du -h "$TARBALL" | cut -f1))."
+fi

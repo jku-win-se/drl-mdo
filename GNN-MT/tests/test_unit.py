@@ -141,6 +141,82 @@ class RolloutTests(unittest.TestCase):
         self.assertEqual(collector.take_step_stats()["invalid_action_share"], 1.0)
         self.assertEqual(collector.take_step_stats()["invalid_action_share"], 0.0)
 
+    def test_group_overshoots_until_a_failing_env_catches_up(self):
+        # Env 1's first 9 actions fail, its 10th ends the episode (the server's retry cap), stored as
+        # a terminal transition. Env 0 keeps stepping meanwhile and stores the overshoot.
+        sent, failures = [], [9]
+
+        def wait_group(_group, _timers):
+            indices = sent[-1]
+            obs, dones = [], []
+            for i in indices:
+                stuck = i == 1 and failures[0] > 0
+                capped = i == 1 and failures[0] == 0 and len(sent) == 10
+                failures[0] -= stuck
+                obs.append(None if stuck else "next")
+                dones.append(capped)
+            return obs, np.zeros(len(indices)), np.array(dones, dtype=bool)
+
+        env = types.SimpleNamespace(
+            reset=lambda: [None, None], num_envs=2, groups=[[0, 1]], step_models=[0, 0],
+            step_infos=[None, None], timed_wait_group=wait_group,
+        )
+        stats = types.SimpleNamespace(add_step_reward=lambda _: None, add_episode=lambda *_, **__: None)
+        norm = RewardNormalizer(2, 1, gamma=0.99, reward_clip=10.0)
+        collector = RolloutCollector(env, None, None, stats, norm, 0.99, 0.95, 3, 6, "cpu")
+
+        def act(_group_index, indices):
+            sent.append(list(indices))
+            n = len(indices)
+            return {"indices": indices, "staged": ["staged"] * n, "action": [("rule", None, None)] * n,
+                    "log_prob": [[0.0, 0.0, 0.0]] * n, "value": [0.5] * n}
+
+        collector._act_on_group = act
+        rollout = _Rollout(2, False, types.SimpleNamespace(update=lambda _: None))
+        collector.n_steps = 3
+        collector._step_until_done(
+            lambda group: list(group) if any(len(rollout.envs[i].obs) < 3 for i in group) else [], rollout
+        )
+        self.assertEqual([len(rollout.envs[i].obs) for i in range(2)], [12, 3])
+        self.assertEqual([bool(d) for d in rollout.envs[1].dones], [True, False, False])
+        self.assertEqual(rollout.skipped_invalid_steps, 9)
+
+    def test_retry_cap_on_an_unstorable_action_ends_the_episode_and_counts(self):
+        # Env 1 stores one step, then finds no legal node (index -1) 10 times in a row; the 10th ends its
+        # episode (the server's retry cap). It is not stored, but it marks the stored step done and counts.
+        sent = []
+
+        def wait_group(_group, _timers):
+            r = len(sent)
+            obs = ["next", None if 2 <= r <= 10 else "next"]
+            return obs, np.zeros(2), np.array([False, r == 11])
+
+        env = types.SimpleNamespace(
+            reset=lambda: [None, None], num_envs=2, groups=[[0, 1]], step_models=[0, 0],
+            step_infos=[None, None], timed_wait_group=wait_group,
+        )
+        stats = types.SimpleNamespace(add_step_reward=lambda _: None, add_episode=lambda *_, **__: None)
+        norm = RewardNormalizer(2, 1, gamma=0.99, reward_clip=10.0)
+        collector = RolloutCollector(env, None, None, stats, norm, 0.99, 0.95, 3, 6, "cpu")
+
+        def act(_group_index, indices):
+            sent.append(list(indices))
+            failing = 2 <= len(sent) <= 11
+            nodes = [torch.tensor([0]), torch.tensor([-1]) if failing else torch.tensor([0])]
+            return {"indices": indices, "staged": ["staged"] * 2, "log_prob": [[0.0, 0.0, 0.0]] * 2,
+                    "action": [("rule", nodes[k], None) for k in range(2)], "value": [0.5] * 2}
+
+        collector._act_on_group = act
+        rollout = _Rollout(2, False, types.SimpleNamespace(update=lambda _: None))
+        collector._step_until_done(
+            lambda group: list(group)
+            if any(len(rollout.envs[i].obs) + rollout.unstored_ends[i] < 3 for i in group) else [],
+            rollout,
+        )
+        self.assertEqual([len(rollout.envs[i].obs) for i in range(2)], [12, 2])
+        self.assertEqual(rollout.envs[1].dones, [1.0, 0.0])
+        self.assertEqual(rollout.unstored_ends.tolist(), [0, 1])
+
     def test_gae_by_hand(self):
         # One env, two steps, no terminal: gamma 0.5, lambda 1, next value 4.
         returns, advantages = compute_gae([[1.0, 2.0]], [[0.0, 0.0]], [[1.0, 1.0]], [4.0], 0.5, 1.0, "cpu")
@@ -311,7 +387,7 @@ class AnalysisTests(unittest.TestCase):
 
     def test_primary_objective(self):
         points = np.array([[-3.0, 1.0, 7.0], [-5.0, 2.0, 8.0]])
-        self.assertEqual(common.best_primary("cra", points), 5.0)  # Stored negated, maximized.
+        self.assertEqual(common.best_primary("cra", points), 3.0)  # -(c0 + c1), the CRA-Index, maximized.
         self.assertEqual(common.best_primary("slb", points), -5.0)
         self.assertEqual(common.best_primary("sp", points), -3.0)
 
