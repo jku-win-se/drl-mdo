@@ -349,6 +349,12 @@ if __name__ == "__main__":
         help="Number of batches per model for --infer batches.",
     )
     parser.add_argument(
+        "--fe_budget",
+        type=int,
+        default=None,
+        help="--infer batches: stop on a model after the first batch that reaches this many FEs.",
+    )
+    parser.add_argument(
         "--converge_patience",
         type=int,
         default=None,

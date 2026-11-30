@@ -10,7 +10,7 @@ usage() {
 Usage:
   run_policy.sh --case CASE --models PATH --mode MODE
                 (--policy-dir DIR | --checkpoint FILE)
-                [--n-solutions N] [--n-batches B] [--n-envs N] [--env-groups N] [--seed S]
+                [--n-solutions N] [--n-batches B] [--fes F] [--n-envs N] [--env-groups N] [--seed S]
                 [--port P] [--label NAME]
 
 Modes:
@@ -32,6 +32,8 @@ Options:
   --checkpoint FILE    A single ac_*.pth or best_model.pth, absolute or relative to GNN-MT/models/rl/.
   --n-solutions N      Episodes per model for fixed-count.
   --n-batches B        Batches per model for batches.
+  --fes F              batches: stop on a model after the first batch that reaches F FEs
+                       (with --n-batches as a cap, or alone).
   --label NAME         Output label for batches (default: the models folder's name).
   --n-envs N           Parallel envs for fixed-count / until-converged / batches (default 10).
   --env-groups N       Env groups whose inference overlaps Java stepping (default 1).
@@ -54,6 +56,7 @@ POLICY_DIR=""
 CHECKPOINT=""
 N_SOLUTIONS=""
 N_BATCHES=""
+FES=""
 LABEL=""
 N_ENVS=10
 ENV_GROUPS=1
@@ -69,6 +72,7 @@ while [[ "$#" -gt 0 ]]; do
     --checkpoint) CHECKPOINT="$2"; shift ;;
     --n-solutions) N_SOLUTIONS="$2"; shift ;;
     --n-batches) N_BATCHES="$2"; shift ;;
+    --fes) FES="$2"; shift ;;
     --label) LABEL="$2"; shift ;;
     --n-envs) N_ENVS="$2"; shift ;;
     --env-groups) ENV_GROUPS="$2"; shift ;;
@@ -93,8 +97,8 @@ case "$MODE" in
   "") fail "--mode is required" ;;
   *) fail "unknown mode '$MODE'" ;;
 esac
-if [[ "$MODE" == "batches" ]] && ! [[ "$N_BATCHES" =~ ^[1-9][0-9]*$ ]]; then
-  fail "batches needs --n-batches B with B >= 1"
+if [[ "$MODE" == "batches" ]] && ! [[ "$N_BATCHES" =~ ^[1-9][0-9]*$ || "$FES" =~ ^[1-9][0-9]*$ ]]; then
+  fail "batches needs --n-batches B or --fes F, positive"
 fi
 if [[ -n "$POLICY_DIR" && -n "$CHECKPOINT" ]] || [[ -z "$POLICY_DIR" && -z "$CHECKPOINT" ]]; then
   fail "give exactly one of --policy-dir and --checkpoint"
@@ -169,7 +173,7 @@ sample_with_checkpoint() {
       # N_ENVS envs in total, pointed at one model at a time.
       start_server "$CASE" "$N_ENVS" "$MODELS" NONE NONE "$(server_out "$MODELS_LABEL")" "$PORT" 1 cycle
       run_inference "$CASE" "$checkpoint" "$MODE" \
-        "$seed" "${LABEL:-$MODELS_LABEL}" "$PORT" "" "$ENV_GROUPS" "$N_BATCHES" || { cleanup; fail "sampling failed"; }
+        "$seed" "${LABEL:-$MODELS_LABEL}" "$PORT" "" "$ENV_GROUPS" "$N_BATCHES" "$FES" || { cleanup; fail "sampling failed"; }
       cleanup
       ;;
     fixed-count|until-converged)

@@ -448,8 +448,11 @@ def write_merged_results(result, model_dir, seed):
     )
 
 
-def sample_batches(policy, env, root, batches, seed, greedy=False):
+def sample_batches(policy, env, root, batches, seed, greedy=False, fe_budget=None):
     """Play ``batches`` batches of one episode per env on each model, one model at a time.
+
+    With ``fe_budget``, a model stops after the first batch that reaches that many FEs, and
+    ``batches`` (None: no limit) caps the batches.
 
     Writes ``<root>/<model>/nn-solutions.txt``: per batch an FE line, then the archive so
     far. Models run one after another, so each model's time is its own. Greedy decoding is
@@ -462,14 +465,14 @@ def sample_batches(policy, env, root, batches, seed, greedy=False):
     policy.eval()
     policy.set_greedy(greedy)
     try:
-        _sample_batches(policy, env, root, batches, seed, greedy, runtimes)
+        _sample_batches(policy, env, root, batches, seed, greedy, runtimes, fe_budget)
     finally:
         policy.set_greedy(False)
         policy.train()
     return runtimes
 
 
-def _sample_batches(policy, env, root, batches, seed, greedy, runtimes):
+def _sample_batches(policy, env, root, batches, seed, greedy, runtimes, fe_budget):
     with isolated_rng(seed):
         for model, name in enumerate(env.instance_names):
             model_dir = os.path.join(root, name)
@@ -480,7 +483,10 @@ def _sample_batches(policy, env, root, batches, seed, greedy, runtimes):
             episodes = 0
             time_inference = time_env_wait = 0.0
             with open(os.path.join(model_dir, "nn-solutions.txt"), "w") as f:
-                for _ in range(batches):
+                batch = 0
+                while batches is None or batch < batches:
+                    batch += 1
+                    fe_before = env.get_fe_count()
                     env.reset_to_model(model)
                     result = InferenceSampler(
                         policy, OneEpisodePerEnv(1 if greedy else env.num_envs), env, greedy=greedy,
@@ -495,6 +501,10 @@ def _sample_batches(policy, env, root, batches, seed, greedy, runtimes):
                     f.write(f"{env.get_fe_count() - fe_start}\n")
                     for solution in archive.tolist():
                         f.write(f"{solution}\n")
+                    if fe_budget is not None and env.get_fe_count() - fe_start >= fe_budget:
+                        break
+                    if batches is None and env.get_fe_count() == fe_before:
+                        raise RuntimeError(f"A batch on {name} made no FE, so the FE budget is never reached.")
             runtimes[name] = {
                 "seconds": sum(seconds),
                 "batch_seconds": seconds,
@@ -627,7 +637,7 @@ def _connect_for_checkpoint(checkpoint, pallete, port, run_id, env_groups, time_
 
 def run_inference(
     mode, checkpoint, pallete, device, seed, group, port, run_id, env_groups=1, masking=True,
-    time_scale=None, num_solutions=None, converge_patience=None, num_batches=None,
+    time_scale=None, num_solutions=None, converge_patience=None, num_batches=None, fe_budget=None,
 ):
     """Sample solutions with a checkpoint on the models the server on ``port`` serves.
 
@@ -638,15 +648,16 @@ def run_inference(
       (default ``num_envs``) leave the Pareto set unchanged.
     - ``max-likelihood``: one greedy episode per model, with its transformation sequence.
     - ``batches``: ``num_batches`` batches of one episode per env on each model, logged per
-      batch, to see how solution quality grows with continued sampling.
+      batch, to see how solution quality grows with continued sampling. With ``fe_budget``, each
+      model stops after the first batch that reaches that many FEs (num_batches may then be None).
     """
     env = _connect_for_checkpoint(checkpoint, pallete, port, run_id, env_groups, time_scale)
     if mode == "batches":
-        if not num_batches or num_batches < 1:
-            raise ValueError("batches inference needs a positive num_batches.")
+        if (num_batches is None or num_batches < 1) and (fe_budget is None or fe_budget < 1):
+            raise ValueError("batches inference needs a positive num_batches or fe_budget.")
         policy = Policy.from_checkpoint(checkpoint, pallete, device, masking)
         root = os.path.join(os.path.dirname(os.path.abspath(checkpoint)), "sampling_curve", group)
-        runtimes = sample_batches(policy, env, root, num_batches, seed)
+        runtimes = sample_batches(policy, env, root, num_batches, seed, fe_budget=fe_budget)
         with open(os.path.join(root, "runtimes.json"), "w") as f:
             json.dump(runtimes, f, indent=2)
         return None

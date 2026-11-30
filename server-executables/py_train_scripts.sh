@@ -20,7 +20,7 @@ run_training() {
     --seed "$seed"
 }
 
-# run_inference CASE CHECKPOINT MODE SEED LABEL [PORT] [NUM_SOLUTIONS] [ENV_GROUPS] [NUM_BATCHES]
+# run_inference CASE CHECKPOINT MODE SEED LABEL [PORT] [NUM_SOLUTIONS] [ENV_GROUPS] [NUM_BATCHES] [FE_BUDGET]
 #   MODE        one-per-model | fixed-count | until-converged | max-likelihood | batches
 #   CHECKPOINT  ac_*.pth or best_model.pth, absolute or relative to $AGENT_ROOT/models/rl
 #   LABEL       output group: solutions go to <runs dir>/sampled_solutions/LABEL/...
@@ -34,6 +34,7 @@ run_inference() {
   local num_solutions="${7:-}"
   local env_groups="${8:-1}"
   local num_batches="${9:-}"
+  local fe_budget="${10:-}"
 
   [[ "$checkpoint" = /* ]] || checkpoint="${AGENT_ROOT}/models/rl/$checkpoint"
   local model_path="models/rl/$case/$label"
@@ -41,6 +42,7 @@ run_inference() {
   local mode_args=(--infer "$mode")
   [[ -n "$num_solutions" ]] && mode_args+=(--num_solutions "$num_solutions")
   [[ -n "$num_batches" ]] && mode_args+=(--num_batches "$num_batches")
+  [[ -n "$fe_budget" ]] && mode_args+=(--fe_budget "$fe_budget")
 
   echo "mode: $mode${num_solutions:+ ($num_solutions solutions)}"
   echo "checkpoint: $checkpoint"
