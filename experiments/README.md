@@ -225,6 +225,52 @@ python $A/runtimes.py        --runs $R/rq3-* --out $O
 
 Pending until baselines exist: comparison against them and break-even n\*.
 
+## Multi-objective reward settings (feasibility)
+
+Does rewarding each objective separately, with its own scale, let DRL trade Coupling for Cohesion (CRA) or
+one deviation for the other (SP), where NSGA-II's HV comes from? Background and decisions:
+[multi-objective-reward.md](../multi-objective-reward.md).
+
+A **reward setting** replaces the server reward by per-objective improvements, each divided by the running
+std of its discounted return (per model, frozen after `rew_norm_freeze_after` steps per model), then
+scalarized. It is set through `--hyperparams`:
+
+```sh
+reward_objectives=Cohesion,Coupling reward_weights=0.9,0.1   # weights are normalized to sum 1
+reward_scalarization=sum                                      # or tcheby: increase of min_k G_k/w_k + rho * weighted sum
+reward_tcheby_rho=0.05 reward_constraint_weight=1             # SP: the constraint is one more scaled component, outside the weights
+```
+
+Names are the server's objective names, compared without spaces and case (`StandardDeviation` for SLB);
+SolutionLength is not allowed (the archive covers length). Without `reward_objectives` the server reward
+is used as before. With a reward setting, the episode return in the logs is the scaled, scalarized reward
+before clipping; `train_log.jsonl` (and W&B) also get `episode_server_return`,
+`episode_improvement_raw/<objective>`, `reward_scale/<model>/<component>` (their ratio is the raw scale
+gap), `reward_component_std/<component>` (comparable once balanced) and, with constraints,
+`feasible_step_share` and `feasible_final_share`.
+
+```sh
+experiments/mo_reward.sh cra            # CRA_80: server reward, Cohesion, Coupling, sum 0.9/0.1, 0.5/0.5, 0.1/0.9
+experiments/mo_reward.sh sp             # SP 5 stakeholders / 119 items, same grid
+experiments/mo_reward.sh cra tcheby     # the three weightings with Tchebycheff
+```
+
+One seed and 100k FEs per setting by default (`[RUNS] [FES]` as third and fourth argument); every
+setting freezes its scales after `FREEZE=10000` steps. **Produces:**
+`server-executables/output/nn_logs/<case>/mo-<case>-<instance>-<setting>/<seed>-<ts>/running-solutions.txt`,
+the archive of all feasible states visited.
+
+**Analyze:** copy the EA and Q-learning runs to `evaluation/results/ea/<instance>/<group>/<config>/run_<n>.csv`, then
+
+```sh
+python evaluation/scripts/mo_reward_eval.py --case cra   # --ea-include <regex> picks EA configs
+```
+
+**Gives:** `evaluation/results/mo-reward/mo-<case>-<instance>/hv.md` (HV per setting, per merged set with
+and without the server-reward run, and per EA archive; views: all objectives, trade-off plane, CRA-Index),
+`tradeoff_settings.pdf` and `tradeoff_all.pdf`. Every DRL setting is FE-matched with an EA run; a merged set
+of several settings is not.
+
 ## Run counts
 
 | Subexperiments | Runs | FEs per run |
