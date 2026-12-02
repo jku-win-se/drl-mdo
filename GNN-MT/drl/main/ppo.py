@@ -17,7 +17,7 @@ from drl.env.time_feature import TIME_FEAT_DIM
 from drl.main.hyperparams import Hyperparams
 from drl.main.inference import run_validation, sample_batches
 from drl.main.policy import Policy, model_config, read_model_config, write_model_config
-from drl.main.reward_norm import RewardNormalizer
+from drl.main.reward_norm import ObjectiveReward, RewardNormalizer
 from drl.main.rollout import RolloutCollector, resolve_rollout_length, stack_actions
 from drl.main.train_logging import TrainLogger
 from drl.neural_model.early_stopping import EarlyStopping
@@ -73,14 +73,7 @@ class PPO:
             instance_names=self.env.instance_names,
             es_warmup_episodes=self.hp.es_warmup_episodes,
         )
-        self.reward_norm = RewardNormalizer(
-            self.num_envs,
-            len(self.env.instance_names),
-            self.hp.gamma,
-            self.hp.reward_clip,
-            self.hp.rew_norm_freeze_after,
-            self.hp.normalize_rewards,
-        )
+        self.reward_norm = self._create_reward_norm()
 
         self._create_policy()
         self._create_optimizers()
@@ -176,6 +169,40 @@ class PPO:
         self.hp.time_feature = True
         if config["time_scale"] not in (None, 0, 0.0):
             self.hp.time_scale = float(config["time_scale"])
+
+    def _create_reward_norm(self):
+        """The server reward, scaled per model, or the reward of the reward setting, never both."""
+        hp = self.hp
+        if not hp.reward_objectives:
+            return RewardNormalizer(
+                self.num_envs,
+                len(self.env.instance_names),
+                hp.gamma,
+                hp.reward_clip,
+                hp.rew_norm_freeze_after,
+                hp.normalize_rewards,
+            )
+        if not self.env.objective_names:
+            raise SystemExit("The server reports no objectives; rebuild it (server-executables/build.sh)")
+        reward = ObjectiveReward(
+            self.num_envs,
+            len(self.env.instance_names),
+            hp.gamma,
+            hp.reward_clip,
+            self.env.objective_names,
+            hp.reward_objectives,
+            hp.reward_weights,
+            freeze_after=hp.rew_norm_freeze_after,
+            scalarization=hp.reward_scalarization,
+            tcheby_rho=hp.reward_tcheby_rho,
+            constraint_weight=hp.reward_constraint_weight,
+            has_constraint=self.env.has_constraint,
+            model_names=self.env.instance_names,
+        )
+        weights = ", ".join(f"{n}={w:.3g}" for n, w in zip(reward.component_names, reward.weights))
+        extra = f", constraint x{reward.constraint_weight:g}" if reward.has_constraint else ""
+        print(f"Reward setting: {hp.reward_scalarization} of {weights}{extra}")
+        return reward
 
     def _create_policy(self):
         time_scale = float(self.env.time_scale)

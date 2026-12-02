@@ -26,7 +26,7 @@ from drl.main.inference import (  # noqa: E402
     UntilNoImprovement,
     isolated_rng,
 )
-from drl.main.reward_norm import RewardNormalizer  # noqa: E402
+from drl.main.reward_norm import ObjectiveReward, RewardNormalizer  # noqa: E402
 from drl.main.rollout import (  # noqa: E402
     RolloutCollector,
     _Rollout,
@@ -84,10 +84,207 @@ class RewardNormalizationTests(unittest.TestCase):
         self.assertEqual(norm.normalize(0, 0, 123.0), 123.0)
 
 
+CRA_NAMES = ["Cohesion", "Coupling", "SolutionLength"]
+
+
+def step_info(objectives, constraint=None, model=0, next_objectives=None):
+    """A server step info: the objective vector (minimized) and optionally the next episode's start."""
+    info = {"model": model, "objectives": list(objectives)}
+    if constraint is not None:
+        info["constraint"] = constraint
+    if next_objectives is not None:
+        info["next_objectives"] = list(next_objectives)
+    return info
+
+
+class ObjectiveRewardTests(unittest.TestCase):
+    def make(self, objectives, weights=(), num_envs=1, num_models=1, start=(0.0, 100.0, 0.0), **kwargs):
+        names = kwargs.pop("names", CRA_NAMES)
+        reward = ObjectiveReward(
+            num_envs, num_models, gamma=0.99, reward_clip=10.0, objective_names=names,
+            reward_objectives=objectives, reward_weights=weights, **kwargs,
+        )
+        reward.on_reset([step_info(start, kwargs.get("has_constraint") and 0.0 or None)] * num_envs)
+        return reward
+
+    def test_improvements_have_the_right_sign(self):
+        # Minimized vector (-Cohesion, Coupling, length): Cohesion up and Coupling down are improvements.
+        cohesion = self.make(["Cohesion"])
+        self.assertGreater(cohesion.normalize(0, 0, 0.0, step_info([-2.0, 100.0, 1.0])), 0.0)
+        self.assertLess(cohesion.normalize(0, 0, 0.0, step_info([-1.0, 100.0, 2.0])), 0.0)
+        coupling = self.make(["Coupling"])
+        self.assertGreater(coupling.normalize(0, 0, 0.0, step_info([0.0, 90.0, 1.0])), 0.0)
+        self.assertLess(coupling.normalize(0, 0, 0.0, step_info([0.0, 95.0, 2.0])), 0.0)
+
+    def test_components_reach_unit_scale_whatever_their_raw_scale(self):
+        rng = np.random.default_rng(0)
+        reward = self.make(["Cohesion", "Coupling"], num_envs=1)
+        state = np.array([0.0, 100.0, 0.0])
+        for episode in range(40):
+            for t in range(50):
+                # Coupling moves ten times as much per step as Cohesion.
+                state = state + np.array([rng.normal(0, 1.0), rng.normal(0, 10.0), 1.0])
+                reward.normalize(0, 0, 0.0, step_info(state))
+            reward.end_of_episode(0)
+            reward.reset_return(0)
+            if episode == 4:
+                reward.take_stats()
+        stats = reward.take_stats()
+        scales = (stats["reward_scale/0/Cohesion"], stats["reward_scale/0/Coupling"])
+        self.assertAlmostEqual(scales[1] / scales[0], 10.0, delta=3.0)
+        stds = (stats["reward_component_std/Cohesion"], stats["reward_component_std/Coupling"])
+        self.assertAlmostEqual(stds[0] / stds[1], 1.0, delta=0.3)
+
+    def test_weights_shift_the_focus(self):
+        # One unit-scale improvement of each objective: 0.9/0.1 pays mostly for Cohesion.
+        for weights, favored in (((0.9, 0.1), 0), ((0.1, 0.9), 1)):
+            gains = []
+            for k in (0, 1):
+                reward = self.make(["Cohesion", "Coupling"], weights, freeze_after=0)
+                step = np.array([0.0, 100.0, 1.0])
+                step[k] -= 1.0
+                gains.append(reward.normalize(0, 0, 0.0, step_info(step)))
+            self.assertGreater(gains[favored], 5 * gains[1 - favored])
+
+    def test_tcheby_rewards_the_objective_lagging_behind_its_weight(self):
+        reward = self.make(["Cohesion", "Coupling"], (0.9, 0.1), scalarization="tcheby", freeze_after=0)
+        # Coupling alone improves: Cohesion lags its 0.9 share, so only the rho term pays.
+        only_coupling = reward.normalize(0, 0, 0.0, step_info([0.0, 99.0, 1.0]))
+        self.assertAlmostEqual(only_coupling, 0.05 * 0.1, places=9)
+        # Cohesion now improves: the min term grows.
+        self.assertGreater(reward.normalize(0, 0, 0.0, step_info([-1.0, 99.0, 2.0])), 0.5)
+
+    def test_freezing_stops_the_updates(self):
+        reward = self.make(["Cohesion"], freeze_after=3)
+        for t in range(3):
+            reward.normalize(0, 0, 0.0, step_info([-(t + 1.0), 100.0, t + 1.0]))
+        frozen = float(reward.normalizers[0][0].var), float(reward.pooled[0].var)
+        for t in range(3, 10):
+            reward.normalize(0, 0, 0.0, step_info([-(t + 1.0) * 5, 100.0, t + 1.0]))
+        self.assertEqual(reward.updates.tolist(), [3])
+        self.assertEqual((float(reward.normalizers[0][0].var), float(reward.pooled[0].var)), frozen)
+
+    def test_episode_end_resets_returns_and_starts_from_the_next_state(self):
+        reward = self.make(["Cohesion", "Coupling"], scalarization="tcheby")
+        reward.normalize(0, 0, 1.5, step_info([-3.0, 90.0, 1.0], next_objectives=[0.0, 100.0, 0.0]))
+        self.assertEqual(reward.prev[0].tolist(), [0.0, 100.0, 0.0])
+        reward.reset_return(0)
+        self.assertEqual(reward.returns[0].tolist(), [0.0, 0.0])
+        self.assertEqual(reward.episode_improvement[0].tolist(), [0.0, 0.0])
+        stats = reward.take_stats()
+        self.assertEqual(stats["episode_server_return"], 1.5)
+        self.assertEqual(stats["episode_improvement_raw/Cohesion"], 3.0)
+        self.assertEqual(stats["episode_improvement_raw/Coupling"], 10.0)
+        # The first step of the next episode compares against its start, not the old episode's end.
+        reward.normalize(0, 0, 0.0, step_info([0.0, 100.0, 1.0]))
+        self.assertEqual(reward.raw_improvement[0][:2].tolist(), [0.0, 0.0])
+
+    def test_steps_without_objectives_leave_the_state_unchanged(self):
+        reward = self.make(["Cohesion"])
+        reward.normalize(0, 0, 0.0, step_info([-1.0, 100.0, 1.0]))
+        prev, ret = reward.prev[0].copy(), reward.returns[0].copy()
+        reward.observe(0, {"model": 0, "invalid": True}, 0.0)
+        self.assertEqual(reward.last_reward[0], 0.0)
+        self.assertEqual(reward.prev[0].tolist(), prev.tolist())
+        self.assertEqual(reward.returns[0].tolist(), ret.tolist())
+
+    def test_unstored_step_moves_the_state_but_not_the_statistics(self):
+        reward = self.make(["Cohesion"])
+        reward.normalize(0, 0, 0.0, step_info([-1.0, 100.0, 1.0]))
+        updates, var = reward.updates.tolist(), float(reward.pooled[0].var)
+        reward.observe(0, step_info([-2.0, 100.0, 2.0]), 0.0)
+        self.assertEqual(reward.prev[0][0], -2.0)
+        self.assertEqual((reward.updates.tolist(), float(reward.pooled[0].var)), (updates, var))
+
+    def test_final_feasibility_is_the_finished_episodes_not_the_next_start(self):
+        names = ["CustomerImportanceDev", "SprintEffortDev", "SolutionLength"]
+        reward = self.make(["CustomerImportanceDev"], names=names, has_constraint=True, start=(5.0, 5.0, 0.0))
+        reward.on_reset([step_info([5.0, 5.0, 0.0], constraint=138.0)])
+        reward.normalize(0, 0, 0.0, step_info([5.0, 5.0, 1.0], 10.0))
+        last = step_info([4.0, 4.0, 2.0], 0.0, next_objectives=[5.0, 5.0, 0.0])
+        last["next_constraint"] = 138.0
+        reward.normalize(0, 0, 0.0, last)
+        reward.reset_return(0)
+        stats = reward.take_stats()
+        self.assertEqual(stats["feasible_final_share"], 1.0)
+        self.assertEqual(stats["feasible_step_share"], 0.5)
+
+    def test_constraint_is_a_component_outside_the_weights(self):
+        names = ["CustomerImportanceDev", "SprintEffortDev", "SolutionLength"]
+        reward = self.make(
+            ["CustomerImportanceDev"], names=names, has_constraint=True, constraint_weight=2.0,
+            freeze_after=0, start=(5.0, 5.0, 0.0),
+        )
+        reward.on_reset([step_info([5.0, 5.0, 0.0], constraint=3.0)])
+        # Objective unchanged, violation down by 1 at unit scale: reward is the constraint weight.
+        self.assertAlmostEqual(reward.normalize(0, 0, 0.0, step_info([5.0, 5.0, 1.0], 2.0)), 2.0, places=6)
+        self.assertEqual(reward.component_names, ["CustomerImportanceDev", "constraint"])
+
+    def test_missing_values_count_as_zero(self):
+        names = ["CustomerImportanceDev", "SprintEffortDev", "SolutionLength"]
+        reward = self.make(["SprintEffortDev"], names=names, freeze_after=0, start=(5.0, None, 0.0))
+        self.assertAlmostEqual(reward.normalize(0, 0, 0.0, step_info([5.0, 2.0, 1.0])), -2.0, places=6)
+
+    def test_names_match_without_spaces_and_case(self):
+        reward = self.make(["standarddeviation"], names=["Standard Deviation", "SolutionLength"], start=(3.0, 0.0))
+        self.assertEqual(reward.indices, [0])
+        with self.assertRaises(ValueError):
+            self.make(["Cohesionn"])
+
+    def test_single_objective_equals_the_normalized_server_reward(self):
+        # SLB-like: the server reward is the decrease of the one objective. Through warm-up, freeze
+        # and clipping, the reward setting gives exactly what RewardNormalizer gives.
+        rng = np.random.default_rng(1)
+        names = ["Standard Deviation", "SolutionLength"]
+        for freeze in (-1, 120):
+            server = RewardNormalizer(2, 2, gamma=0.99, reward_clip=10.0, freeze_after=freeze)
+            setting = ObjectiveReward(
+                2, 2, gamma=0.99, reward_clip=10.0, objective_names=names,
+                reward_objectives=["StandardDeviation"], freeze_after=freeze,
+            )
+            values = [10.0, 50.0]
+            setting.on_reset([step_info([v, 0.0], model=m) for m, v in enumerate(values)])
+            for t in range(400):
+                for env_i, model in ((0, 0), (1, 1)):
+                    cur = values[env_i] + rng.normal(0, 1.0 + 20 * model) + (30.0 if t == 77 else 0.0)
+                    raw = -(cur - values[env_i])
+                    values[env_i] = cur
+                    expected = server.normalize(env_i, model, raw)
+                    got = setting.normalize(env_i, model, raw, step_info([cur, t + 1.0], model=model))
+                    self.assertEqual(got, expected)
+                    if t % 50 == 49:
+                        server.end_of_episode(model), setting.end_of_episode(model)
+                        server.reset_return(env_i), setting.reset_return(env_i)
+
+    def test_server_reward_path_logs_feasibility_without_changing_rewards(self):
+        norm = RewardNormalizer(1, 1, gamma=0.99, reward_clip=10.0)
+        plain = RewardNormalizer(1, 1, gamma=0.99, reward_clip=10.0)
+        norm.on_reset([{"model": 0, "constraint": 5}])
+        steps = [(1.0, {"constraint": 3}), (2.0, {"constraint": 0}), (0.5, {"model": 0, "invalid": True}),
+                 (-1.0, {"constraint": 0, "next_constraint": 7})]
+        for r, info in steps:
+            self.assertEqual(norm.normalize(0, 0, r, info), plain.normalize(0, 0, r))
+        norm.reset_return(0)
+        stats = norm.take_stats()
+        self.assertEqual(stats["feasible_step_share"], 0.75)
+        self.assertEqual(stats["feasible_final_share"], 1.0)
+        self.assertFalse(norm.feasibility.feasible[0])  # the next episode starts infeasible
+        self.assertNotIn("feasible_step_share", plain.take_stats())
+
+    def test_server_reward_path_ignores_the_info(self):
+        a = RewardNormalizer(1, 1, gamma=0.99, reward_clip=10.0)
+        b = RewardNormalizer(1, 1, gamma=0.99, reward_clip=10.0)
+        for t in range(20):
+            r = float(np.sin(t)) * 3
+            self.assertEqual(a.normalize(0, 0, r), b.normalize(0, 0, r, step_info([1.0, 2.0, 3.0])))
+        self.assertEqual(b.stats_reward(0, 2.5), 2.5)
+
+
 class RolloutTests(unittest.TestCase):
     def collector(self, step_model=1, next_model=3):
         env = types.SimpleNamespace(
-            reset=lambda: [None], num_envs=1, step_models=[step_model], instance_ids=[next_model], step_infos=[None]
+            reset=lambda: [None], num_envs=1, step_models=[step_model], instance_ids=[next_model], step_infos=[None],
+            reset_infos=[None],
         )
         stats = types.SimpleNamespace(
             add_step_reward=lambda _: None, add_episode=lambda *_, **__: None
@@ -159,7 +356,7 @@ class RolloutTests(unittest.TestCase):
 
         env = types.SimpleNamespace(
             reset=lambda: [None, None], num_envs=2, groups=[[0, 1]], step_models=[0, 0],
-            step_infos=[None, None], timed_wait_group=wait_group,
+            step_infos=[None, None], reset_infos=[None, None], timed_wait_group=wait_group,
         )
         stats = types.SimpleNamespace(add_step_reward=lambda _: None, add_episode=lambda *_, **__: None)
         norm = RewardNormalizer(2, 1, gamma=0.99, reward_clip=10.0)
@@ -193,7 +390,7 @@ class RolloutTests(unittest.TestCase):
 
         env = types.SimpleNamespace(
             reset=lambda: [None, None], num_envs=2, groups=[[0, 1]], step_models=[0, 0],
-            step_infos=[None, None], timed_wait_group=wait_group,
+            step_infos=[None, None], reset_infos=[None, None], timed_wait_group=wait_group,
         )
         stats = types.SimpleNamespace(add_step_reward=lambda _: None, add_episode=lambda *_, **__: None)
         norm = RewardNormalizer(2, 1, gamma=0.99, reward_clip=10.0)

@@ -81,6 +81,9 @@ class BatchedRemoteEnv:
         # Longest horizon over all models, which under cycling includes models no env plays yet.
         self.max_horizon = max(self.max_steps)
         models = self.control.request("getModelNames")
+        # Objectives the server reports in reset and step infos, in their order there.
+        self.objective_names = [str(n) for n in (models or {}).get("objective_names", [])]
+        self.has_constraint = bool((models or {}).get("has_constraint", False))
         if models:
             self.instance_names = [str(name) for name in models["names"]]
             self.instance_ids = [self.instance_names.index(name) for name in names]
@@ -92,6 +95,8 @@ class BatchedRemoteEnv:
         # Per env, for the step decoded last: the model it ran on and the server's record of it.
         self.step_models = list(self.instance_ids)
         self.step_infos = [None] * num_envs
+        # Per env, the info of its last reset (model, horizon, objectives).
+        self.reset_infos = [None] * num_envs
         self.step_counts = [0] * num_envs
         self._horizon_mismatch_warned = set()
 
@@ -126,6 +131,7 @@ class BatchedRemoteEnv:
         for env_index, row in enumerate(results):
             payload, cond = row[0], row[1] if len(row) > 1 else None
             self.conditions[env_index] = parse_rule_conditions(cond)
+            self.reset_infos[env_index] = row[2] if len(row) > 2 else None
             if len(row) > 2 and row[2]:
                 self.instance_ids[env_index] = int(row[2]["model"])
                 self.max_steps[env_index] = int(row[2]["horizon"])

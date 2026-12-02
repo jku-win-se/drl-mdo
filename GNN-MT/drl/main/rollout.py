@@ -197,6 +197,7 @@ class RolloutCollector:
         self.num_envs = env.num_envs
         self.timers = StepTimers()
         self.obs = env.reset()
+        self.reward_norm.on_reset(env.reset_infos)
         self._episode_rewards = np.zeros(self.num_envs, dtype=np.float32)
         self._episode_lengths = np.zeros(self.num_envs, dtype=np.int32)
         self._steps_seen = 0
@@ -382,6 +383,7 @@ class RolloutCollector:
             self._steps_invalid += 1
 
         if next_obs is None:
+            self.reward_norm.observe(i, info, rew)
             if done:
                 self.reward_norm.end_of_episode(model)
             rollout.skipped_invalid_steps += 1
@@ -389,7 +391,8 @@ class RolloutCollector:
 
         if _has_invalid_nodes(action):
             rollout.skipped_invalid_nodes += 1
-            self._advance_env(i, next_obs, rew, done, rollout)
+            self.reward_norm.observe(i, info, rew)
+            self._advance_env(i, next_obs, self.reward_norm.stats_reward(i, rew), done, rollout)
             if done:
                 # The episode earned nothing after the env's last stored transition, so it ends there.
                 if rollout.envs[i].dones:
@@ -401,7 +404,7 @@ class RolloutCollector:
                     rollout.envs[i] = _EnvBuffers()
             return
 
-        normalized_rew = self.reward_norm.normalize(i, model, rew)
+        normalized_rew = self.reward_norm.normalize(i, model, rew, info)
         if done:
             self.reward_norm.end_of_episode(model)
         buffers = rollout.envs[i]
@@ -412,7 +415,7 @@ class RolloutCollector:
         buffers.rews.append(normalized_rew)
         buffers.dones.append(float(done))
         buffers.vals.append(float(value))
-        self._advance_env(i, next_obs, rew, done, rollout)
+        self._advance_env(i, next_obs, self.reward_norm.stats_reward(i, rew), done, rollout)
         rollout.progress_bar.update(1)
 
         if done:

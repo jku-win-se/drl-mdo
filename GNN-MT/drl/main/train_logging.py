@@ -167,10 +167,15 @@ class TrainLogger:
             "update_seconds": self.metrics.get("update_seconds"),
             **self._last_row,
         }
+        extras = {}
         for extra in stats:
             row.update(extra)
+            extras.update(extra)
         with open(os.path.join(self.args.model_path, "train_log.jsonl"), "a") as f:
             f.write(json.dumps(row, default=float) + "\n")
+        if self.args.use_wandb:
+            numeric = {f"train/{k}": v for k, v in extras.items() if isinstance(v, (int, float))}
+            wandb.log({**numeric, "iteration": iteration, "timesteps": fes})
 
     def add_checkpoint_row(self, update_step, fes, file_name, metric, mean_return, std_return, improved):
         """Rewrite ``checkpoints.csv`` with one more tick of the training metric.

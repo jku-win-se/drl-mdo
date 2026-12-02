@@ -21,6 +21,15 @@ def _parse_literal(value):
     return {"True": True, "False": False, "None": None}.get(value, value) if isinstance(value, str) else value
 
 
+def _as_tuple(value):
+    """A comma list from the command line (or a single number) as a tuple of strings."""
+    if value is None or value == "":
+        return ()
+    if isinstance(value, (list, tuple)):
+        return tuple(str(v).strip() for v in value if str(v).strip())
+    return tuple(part.strip() for part in str(value).split(",") if part.strip())
+
+
 @dataclass
 class Hyperparams:
     encoder: str = "shared"
@@ -66,7 +75,16 @@ class Hyperparams:
     # Reward normalization and time feature
     normalize_rewards: bool = True
     reward_clip: float = 10.0
-    rew_norm_freeze_after: int = -1
+    rew_norm_freeze_after: int = -1  # steps per model; with many models per env, each model gets few
+    # Reward setting: train on per-objective improvements instead of the server reward. Comma lists,
+    # e.g. reward_objectives=Cohesion,Coupling reward_weights=0.9,0.1 (no weights: equal). Empty: off.
+    # Names match the server's objective names without spaces and case. Always normalized per objective;
+    # normalize_rewards only applies to the server reward.
+    reward_objectives: Union[str, tuple] = ""
+    reward_weights: Union[str, tuple] = ""
+    reward_scalarization: str = "sum"  # sum | tcheby
+    reward_tcheby_rho: float = 0.05
+    reward_constraint_weight: float = 1.0
     time_feature: bool = True
     time_scale: Optional[float] = None
 
@@ -120,6 +138,18 @@ class Hyperparams:
         self.target_kl = 0.0 if self.target_kl is None else float(self.target_kl)
         self.reward_clip = float(self.reward_clip)
         self.rew_norm_freeze_after = int(self.rew_norm_freeze_after)
+        self.reward_objectives = _as_tuple(self.reward_objectives)
+        self.reward_weights = tuple(float(w) for w in _as_tuple(self.reward_weights))
+        self._check_choice("reward_scalarization", ("sum", "tcheby"))
+        self.reward_tcheby_rho = float(self.reward_tcheby_rho)
+        self.reward_constraint_weight = float(self.reward_constraint_weight)
+        if self.reward_weights and not self.reward_objectives:
+            raise ValueError("reward_weights needs reward_objectives")
+        if self.reward_objectives:
+            from drl.main.reward_norm import resolve_reward_setting
+
+            # Names are checked against the server's at connect; here count, sign, duplicates, length.
+            resolve_reward_setting(self.reward_objectives, self.reward_weights, self.reward_objectives)
         self.es_window = int(self.es_window)
         self.es_warmup_episodes = int(self.es_warmup_episodes)
         self.es_min_delta_rel = float(self.es_min_delta_rel)

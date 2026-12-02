@@ -198,6 +198,9 @@ def write_run_args(args):
     info = {key: value for key, value in vars(args).items() if key not in skipped}
     info["commit"] = git_output("rev-parse", "HEAD")
     info["dirty"] = bool(git_output("status", "--porcelain"))
+    # Which MOMoT2 sources the server was built from (commit, branch, dirty flag, rules).
+    version = os.path.join(AGENT_ROOT, "..", "server-executables", "build", "VERSION")
+    info["server_build"] = open(version).read().splitlines() if os.path.exists(version) else None
     info["hardware"] = {
         "platform": platform.platform(),
         "cpu_count": os.cpu_count(),
