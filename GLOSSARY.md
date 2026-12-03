@@ -68,6 +68,9 @@ The FEs a pretrained policy may spend sampling one instance.
 **Break-even analysis**:
 Counting a pretrained policy's one-off training FEs plus the sampling FEs it needs per instance to reach another algorithm's result, against the FEs that algorithm spends per instance, to find after how many instances pretraining pays off.
 
+**Break-even point (S\*)**:
+The sampling FEs at which the interquartile mean over seeds of a pretrained policy's sampling-archive hypervolume first reaches the interquartile mean of another algorithm's hypervolume at that algorithm's full budget on the same instance.
+
 ### Instances
 
 **Instance**:
@@ -96,6 +99,9 @@ _Avoid_: Pareto front (reserved for the true optimum)
 **Training archive**:
 The archive of all solutions the training envs reached during a run, up to a given FE count.
 _Avoid_: running solutions
+
+**Sampling archive**:
+The archive of all solutions a pretrained policy found while sampling one instance, up to a given FE count.
 
 **Trade-off plane**:
 The two conflicting objectives of a case, without solution length: Cohesion and Coupling for CRA, the customer-importance and sprint-effort deviations for SP.
