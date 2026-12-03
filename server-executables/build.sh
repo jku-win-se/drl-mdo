@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Compile the RL environment server from the MOMoT2 sources into server-executables/build/.
 #
-# Usage: build.sh [--frozen-rules] [--dist]
-#   --frozen-rules   keep the transformation rules in RULES_DIR instead of copying MOMoT2's
+# Usage: build.sh [--dist]
 #   --dist           also write a portable bundle to DIST_DIR and pack it as momot-dist-<commit>.tar.gz:
 #                    the build, the case folders for EA/Q-learning runs (bin/run-tuning.sh) and the
 #                    server (bin/run-server.sh). Running it needs only a JDK 17+, no Eclipse.
@@ -11,8 +10,10 @@
 #   build/classes/   compiled server and case-study classes
 #   build/lib/       third-party jars (MOMoT2 libs plus EMF, Henshin and OCL from Eclipse)
 #   build/VERSION    MOMoT2 commit and dirty flag the build came from
-#   transformations/ the Henshin rules of the three cases, copied from MOMoT2's example bundles;
-#                    the server loads them relative to its working directory (server-executables/)
+#   transformations/ the Henshin rules of the three cases, copied from MOMoT2's example bundles, the
+#                    only source of the rules (edit them there); the server loads them relative to
+#                    its working directory (server-executables/). The copies are tracked in git, so a
+#                    machine that pulls the repository has them and a changed rule shows in git diff.
 #
 # The result is self-contained, so build/ and transformations/ can be copied to a machine
 # without Eclipse.
@@ -26,11 +27,9 @@
 #   DIST_DIR         bundle folder for --dist (default: server-executables/dist)
 set -euo pipefail
 
-FROZEN_RULES=false
 MAKE_DIST=false
 for arg in "$@"; do
   case "$arg" in
-    --frozen-rules) FROZEN_RULES=true ;;
     --dist) MAKE_DIST=true ;;
     *) echo "Unknown argument: $arg" >&2; exit 1 ;;
   esac
@@ -141,7 +140,6 @@ cp "$M/plugins/at.ac.tuwien.big.momot.core/META-INF/services/"* "$TMP/classes/ME
 {
   echo "momot2 $(git -C "$M" rev-parse HEAD) $(git -C "$M" branch --show-current)"
   git -C "$M" status --porcelain --untracked-files=no | grep -q . && echo dirty || echo clean
-  if $FROZEN_RULES; then echo "rules frozen"; else echo "rules momot2"; fi
 } > "$TMP/VERSION"
 
 rm -f "$SOURCES"
@@ -149,15 +147,11 @@ rm -rf "$BUILD"
 mv "$TMP" "$BUILD"
 echo "Built $BUILD ($(ls "$BUILD/lib" | wc -l) jars)."
 
-if $FROZEN_RULES; then
-  echo "Kept the rules in $RULES (--frozen-rules)."
-else
-  mkdir -p "$RULES"
-  for rule in "${RULE_FILES[@]}"; do
-    cp "$rule" "$RULES/"
-  done
-  echo "Copied the MOMoT2 rules to $RULES."
-fi
+mkdir -p "$RULES"
+for rule in "${RULE_FILES[@]}"; do
+  cp "$rule" "$RULES/"
+done
+echo "Copied the MOMoT2 rules to $RULES."
 
 if $MAKE_DIST; then
   DIST="${DIST_DIR:-$SCRIPT_DIR/dist}"

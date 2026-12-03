@@ -15,9 +15,9 @@ Cases: `cra` (class responsibility assignment), `slb` (stack load balancing), `s
 
 - `.env` at the repo root (copy `.env.example`): `CONDA_ENV`, `JAVA_BIN` (JDK 17+), plus `ECLIPSE_PLUGINS` and `MOMOT_ROOT`, which only the build needs. Every top-level script sources `.env`.
 - Python env: `GNN-MT/environment.yml` (Python 3.9). Install torch and torch-geometric (with scatter/sparse/cluster) to match your CUDA version.
-- Build the server: `server-executables/build.sh [--frozen-rules] [--dist]` writes `server-executables/build/{classes,lib}`.
+- Build the server: `server-executables/build.sh [--dist]` writes `server-executables/build/{classes,lib}`.
   - **Gotcha:** the build compiles Java from the external MOMoT2 checkout at `$MOMOT_ROOT` (branch with `examples/org.learnapi`). It does **not** compile the in-repo `momot-rl-env-api/` sources. That folder is a snapshot of the server state used for the RQ1 runs. To change server behaviour, edit it in `$MOMOT_ROOT`, or keep both in sync.
-  - Without `--frozen-rules`, the build overwrites `server-executables/transformations/*.henshin` with MOMoT2's rules. The server loads the rules relative to its working directory, `server-executables/`.
+  - The build copies MOMoT2's rules to `server-executables/transformations/*.henshin` (tracked copies; edit the rules in MOMoT2). The server loads the rules relative to its working directory, `server-executables/`.
 
 ## Common commands
 
