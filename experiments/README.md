@@ -7,7 +7,7 @@ Setup, once: set `CONDA_ENV`, `JAVA_BIN` and `ECLIPSE_PLUGINS` in `.env` (see `.
 Setup, once: generate the datasets of the current plan (generator v2; see the header of `datasets.sh`):
 
 ```sh
-experiments/datasets.sh        # rq1: models/generated/<case>/rq1/v2-seed-1 (train-20/40/60, val 10, test 10)
+experiments/datasets.sh        # rq1: models/generated/<case>/rq1/v2-seed-1 (train-20/40/60, test 10, no validation set)
                                # rq2: models/generated/<case>/rq2/<instance>/train-1000 for every benchmark
 ```
 
@@ -44,7 +44,7 @@ Each run folder `$R/<experiment>/<seed>-<ts>/` holds:
 
 ## RQ1a pilot: training budget of range policies (5 seeds per case, 1M FE)
 
-First stage of the RQ1a rerun on the v2 dataset: one encoder per case (CRA and SP GATv2, SLB SAGE), 5 seeds, 1M FEs, no early stopping, a checkpoint every 100k FEs. Validation (every 20k FEs, solutions saved) is only a diagnostic; the test set runs the final policy after the last update.
+First stage of the RQ1a rerun on the v2 dataset: one encoder per case (CRA and SP GATv2, SLB SAGE), 5 seeds, 1M FEs, no early stopping, a checkpoint every 100k FEs, no validation set. The test set runs the final policy after the last update.
 
 ```sh
 experiments/datasets.sh rq1
@@ -52,9 +52,9 @@ SMOKE=1 experiments/rq1a_pilot.sh cra   # optional: 1 seed, 10k FEs, to check a 
 experiments/rq1a_pilot.sh               # cra, sp, slb, one after another
 ```
 
-**Produces:** `$R/rq1a-pilot-$c-n20-<encoder>/<seed>-<ts>/` with `train_log.jsonl`, `eval_solutions/`, `ac_fe100000.pth` … `ac_fe1000000.pth`, `final_model.pth`, `final_eval/test/` and `runtimes.json`.
+**Produces:** `$R/rq1a-pilot-$c-n20-<encoder>/<seed>-<ts>/` with `train_log.jsonl`, `ac_fe100000.pth` … `ac_fe1000000.pth`, `final_model.pth`, `final_eval/test/` and `runtimes.json`.
 
-**Decide:** whether the final policy is within noise of the best validation phase, and the fixed FE budget for the later runs (see the header of `rq1a_pilot.sh`).
+**Decide:** the fixed FE budget for the later runs, from the training curves and, if needed, the checkpoints sampled on the test set (see the header of `rq1a_pilot.sh`).
 
 ## RQ1a: encoder
 

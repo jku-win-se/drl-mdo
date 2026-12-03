@@ -2,8 +2,8 @@
 # Generate the datasets of the current plan; folders that already hold a dataset are skipped.
 # Usage: experiments/datasets.sh [rq1] [rq2]   (default: both)
 #
-# rq1: per case, models/generated/<case>/rq1/v2-seed-1 with train-20/40/60 (nested), val/ (10) and
-#   test/ (10). Sizes and properties are drawn uniformly from 0.95 x the smallest to 1.05 x the
+# rq1: per case, models/generated/<case>/rq1/v2-seed-1 with train-20/40/60 (nested) and test/ (10);
+#   no validation set. Sizes and properties are drawn uniformly from 0.95 x the smallest to 1.05 x the
 #   largest benchmark value (generate_dataset.sh without --sizes); ranges.json records them.
 #   "v2" keeps these apart from datasets of the earlier generator (rq1/12, rq1/seed-1).
 # rq2: per benchmark instance, models/generated/<case>/rq2/<instance>/train-1000: 1,000 matched
@@ -21,7 +21,7 @@ for part in "${PARTS[@]}"; do
   case $part in
     rq1)
       for c in cra slb sp; do
-        ./generate_dataset.sh --case "$c" --train 20,40,60 --val 10 --test 10 --seed 1 \
+        ./generate_dataset.sh --case "$c" --train 20,40,60 --test 10 --seed 1 \
           --out "models/generated/$c/rq1/v2-seed-1"
       done ;;
     rq2)

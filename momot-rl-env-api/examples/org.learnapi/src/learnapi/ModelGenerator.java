@@ -61,7 +61,7 @@ import icmt.tool.momot.demo.architecture.Method;
 /**
  * Generates a dataset of case-study models from their metamodels.
  *
- * The same arguments give the same dataset. Sizes are log-uniform, stratified for validation and test.
+ * The same arguments give the same dataset. Sizes are drawn log-uniformly.
  * Each other property is drawn per model uniformly from a fixed range, independent of the size. The
  * ranges, the size range unless --sizes is given, and the SP stakeholder counts run from 0.95 x the
  * smallest to 1.05 x the largest value measured on the benchmark models in --benchmarks, so every
@@ -173,12 +173,11 @@ public class ModelGenerator {
       Files.createDirectories(temporary);
 
       final String largestFolder = "train-" + largest;
-      generator.generateSplit("train", temporary.resolve(largestFolder), largestFolder, largest, minSize, maxSize,
-            false);
+      generator.generateSplit("train", temporary.resolve(largestFolder), largestFolder, largest, minSize, maxSize);
       generator.generateSplit("val", temporary.resolve("val"), "val", Integer.parseInt(cmd.getOptionValue("val", "0")),
-            minSize, maxSize, false);
+            minSize, maxSize);
       generator.generateSplit("test", temporary.resolve("test"), "test",
-            Integer.parseInt(cmd.getOptionValue("test", "0")), minSize, maxSize, false);
+            Integer.parseInt(cmd.getOptionValue("test", "0")), minSize, maxSize);
 
       // File names sort in generation order, so the first n are contained in any larger set.
       final File[] order = temporary.resolve(largestFolder).toFile().listFiles();
@@ -444,12 +443,16 @@ public class ModelGenerator {
    }
 
    private void generateSplit(final String split, final Path folder, final String folderName, final int count,
-         final int minSize, final int maxSize, final boolean stratified) throws IOException {
+         final int minSize, final int maxSize) throws IOException {
       if(count == 0) {
          return;
       }
       Files.createDirectories(folder);
-      final List<Integer> sizes = sampleSizes(count, minSize, maxSize, stratified);
+      // All sizes first, then the models.
+      final List<Integer> sizes = new ArrayList<>();
+      for(int i = 0; i < count; i++) {
+         sizes.add(sampleSize(minSize, maxSize));
+      }
       for(int i = 0; i < count; i++) {
          final int size = sizes.get(i);
          final String id = String.format("%04d-n%d", i, size);
@@ -458,20 +461,11 @@ public class ModelGenerator {
       }
    }
 
-   /** Log-uniform sizes; stratified: one draw per equal-width log interval, in random order. */
-   private List<Integer> sampleSizes(final int count, final int minSize, final int maxSize, final boolean stratified) {
+   /** A log-uniform size from minSize to maxSize. */
+   private int sampleSize(final int minSize, final int maxSize) {
       final double low = Math.log(minSize);
       final double high = Math.log(maxSize + 1.0);
-      final List<Integer> sizes = new ArrayList<>();
-      for(int i = 0; i < count; i++) {
-         final double draw = stratified ? low + (i + random.nextDouble()) * (high - low) / count
-               : low + random.nextDouble() * (high - low);
-         sizes.add(Math.min((int) Math.floor(Math.exp(draw)), maxSize));
-      }
-      if(stratified) {
-         Collections.shuffle(sizes, random);
-      }
-      return sizes;
+      return Math.min((int) Math.floor(Math.exp(low + random.nextDouble() * (high - low))), maxSize);
    }
 
    private void generateNewModel(final String split, final String folderName, final String id, final int size,
