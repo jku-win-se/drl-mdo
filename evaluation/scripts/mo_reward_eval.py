@@ -240,7 +240,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--case", required=True, choices=sorted(INSTANCES))
     parser.add_argument("--instance", help="default: CRA_80 or the 5-stakeholder 119-item SP model")
-    parser.add_argument("--prefix", default="mo", help="experiment name prefix (default mo)")
+    parser.add_argument("--prefix", default="mo",
+                        help="experiment name prefix (default mo); several, comma-separated, name the "
+                             "settings <prefix>/<setting>")
     parser.add_argument("--include", default="", help="regex on the DRL settings, e.g. '^(server|sum-)'")
     parser.add_argument("--budget", type=int, help="FE budget (default: experiments/ea/instances.csv)")
     parser.add_argument("--nn-root", default=os.path.join(ROOT, "server-executables", "output", "nn_logs"))
@@ -251,10 +253,15 @@ def main():
 
     instance = args.instance or INSTANCES[args.case]
     budget = args.budget or budget_of(args.case, instance)
-    out = args.out or os.path.join(ROOT, "evaluation", "results", "mo-reward", f"{args.prefix}-{args.case}-{instance}")
+    prefixes = args.prefix.split(",")
+    out = args.out or os.path.join(
+        ROOT, "evaluation", "results", "mo-reward", f"{'+'.join(prefixes)}-{args.case}-{instance}")
     os.makedirs(out, exist_ok=True)
 
-    drl = drl_entries(args.nn_root, args.case, instance, args.prefix, budget, args.include)
+    drl = {}
+    for prefix in prefixes:
+        found = drl_entries(args.nn_root, args.case, instance, prefix, budget, args.include)
+        drl.update({(f"{prefix}/{name}" if len(prefixes) > 1 else name): runs for name, runs in found.items()})
     if not drl:
         raise SystemExit(f"No runs of {args.prefix}-{args.case}-{instance}-* in {args.nn_root}/{args.case}")
     ea = ea_entries(args.ea_root, instance, args.ea_include, budget)
@@ -262,7 +269,8 @@ def main():
         print(f"Note: no EA runs under {os.path.join(args.ea_root, instance)}; comparing DRL settings only")
 
     entries = {name: ("drl", runs) for name, runs in drl.items()}
-    if len(drl) > 1:
+    # Merging only makes sense for the settings of one experiment batch, not across prefixes.
+    if len(drl) > 1 and len(prefixes) == 1:
         entries["merged: all settings"] = ("merged", merged(drl))
         if "server" in drl and len(drl) > 2:
             entries["merged: without server reward"] = ("merged", merged(drl, exclude=("server",)))

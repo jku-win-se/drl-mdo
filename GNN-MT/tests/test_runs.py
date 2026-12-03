@@ -110,6 +110,7 @@ def generate(case, out, seed=1, train_sizes="2,4", val=2, test=1, sizes=None):
     subprocess.run(
         [ENV["JAVA_BIN"], "-cp", CLASSPATH, "learnapi.ModelGenerator", "--case", case, "--sizes", sizes,
          "--train", train_sizes, "--val", str(val), "--test", str(test), "--seed", str(seed),
+         "--benchmarks", os.path.join(ROOT, "models", "benchmark", folder),
          "--exclude", os.path.join(ROOT, "models", "benchmark", folder), "--out", out],
         check=True, capture_output=True, cwd=ROOT,
     )

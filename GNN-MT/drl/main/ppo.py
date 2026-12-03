@@ -198,9 +198,11 @@ class PPO:
             constraint_weight=hp.reward_constraint_weight,
             has_constraint=self.env.has_constraint,
             model_names=self.env.instance_names,
+            pooled_scale=hp.reward_scale == "pooled",
         )
         weights = ", ".join(f"{n}={w:.3g}" for n, w in zip(reward.component_names, reward.weights))
         extra = f", constraint x{reward.constraint_weight:g}" if reward.has_constraint else ""
+        extra += ", one scale per objective for all models" if reward.pooled_scale else ""
         print(f"Reward setting: {hp.reward_scalarization} of {weights}{extra}")
         return reward
 
@@ -242,6 +244,7 @@ class PPO:
             flush=True,
         )
         t_so_far = 0  # Fitness evaluations so far
+        self._next_fe_checkpoint = self.args.checkpoint_fes
         e_so_far = 0  # Episodes so far
         i_so_far = 0  # Iterations so far
         t_start = time.perf_counter()
@@ -276,6 +279,7 @@ class PPO:
             self._update(batch)
             metrics["update_seconds"] = time.perf_counter() - t_update
 
+            self._save_fe_checkpoints(t_so_far)
             eval_log = None
             if self.validating and i_so_far % self.eval_interval == 0:
                 eval_log = self._validate(i_so_far, t_so_far)
@@ -297,8 +301,19 @@ class PPO:
         print(f"Training finished after {i_so_far} iterations ({t_so_far} timesteps)", flush=True)
         self._finish_training(i_so_far, t_so_far, t_start, eval_log)
 
+    def _save_fe_checkpoints(self, fes):
+        """Store the policy as ac_fe<mark>.pth after the first update that reaches each multiple of
+        --checkpoint_fes; the update that crosses several marks stores one file per mark."""
+        every = self.args.checkpoint_fes
+        while every > 0 and fes >= self._next_fe_checkpoint:
+            mark = self._next_fe_checkpoint
+            torch.save(self.ac.state_dict(), os.path.join(self.args.model_path, f"ac_fe{mark}.pth"))
+            print(f"Checkpoint ac_fe{mark}.pth at {fes} FEs", flush=True)
+            self._next_fe_checkpoint += every
+
     def _finish_training(self, iterations, fes, t_start, eval_log):
-        """Validate the last policy, run the best one on the final datasets, and close the run."""
+        """Store the final policy, validate it, run the best one on the final datasets, and close the run."""
+        torch.save(self.ac.state_dict(), os.path.join(self.args.model_path, "final_model.pth"))
         if self.validating:
             if eval_log is None:
                 self._validate(iterations, fes)
@@ -306,7 +321,8 @@ class PPO:
         training_seconds = time.perf_counter() - t_start - self.time_validation
 
         if self.final_datasets:
-            self._load_best_policy()
+            if self.args.final_policy == "best":
+                self._load_best_policy()
             for dataset in self.final_datasets:
                 self.run_final_evaluation(dataset)
 

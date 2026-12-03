@@ -86,8 +86,9 @@ in [0, 1] on these models but don't use that range:
   sums to 1, so there is no trade-off.
 
 So keep the **raw** objectives and normalize statistically. Divide each objective's per-step
-improvement by the running std of its discounted return, kept per model, and freeze that scale
-after a warm-up.
+improvement by the running std of its discounted return, kept per model. The scale keeps updating
+during training (decision of 2026-12-02, see "Freezing the scales" below); freezing after a step count
+stays available.
 
 ## First: find out what the reward is in the current code
 
@@ -199,8 +200,8 @@ flags and no config files.
   single-objective settings.
 - `reward_scalarization`: `sum` or `tcheby`.
 - Reuse `rew_norm_freeze_after` and `reward_clip`.
-- Use a positive freeze count in the experiments. Scales drift as the policy improves, which
-  would change the meaning of w during training.
+- ~~Use a positive freeze count in the experiments.~~ Superseded on 2026-12-02: the default is no
+  freeze (`rew_norm_freeze_after=-1`); see "Freezing the scales" below.
 - These values land in the run's saved arguments (`run_args.json` in the old code), so the
   analysis can tell runs apart. Check that they do.
 
@@ -318,7 +319,7 @@ checking the order; it changes the `best_primary` columns of every analysis scri
 - **Smoke runs behave as expected.** A short run with each new setting on CRA_80 shows rewards
   moving in the expected direction (e.g. Cohesion only: the episode return increases when
   Cohesion increases).
-- **Scales are logged.** The logged per-objective scales are of comparable size after freezing.
+- **Scales are logged.** The logged per-objective scales are of comparable size after warm-up.
 - **The pipeline runs end to end.** The settings are recorded per run, and the experiment script
   and the evaluation run end to end on the smoke runs.
 - **Your report lists:**
@@ -328,3 +329,31 @@ checking the order; it changes the `best_primary` columns of every analysis scri
   - how sprint planning constraints were handled;
   - the exact commands for the full feasibility runs;
   - anything in this file that did not match the code.
+
+## Freezing the scales (decision of 2026-12-02)
+
+The scales keep updating throughout training; `rew_norm_freeze_after=-1` is the default, also in
+`experiments/mo_reward.sh`. The original plan froze them (at 10k steps) so that w keeps a fixed
+meaning. Tested on CRA_80, 300k training FEs, seeds 42, 17, 92
+(`evaluation/results/mo-reward/s300k-cra-CRA_80/nofreeze/`, `.../freeze_study.md`):
+
+- **The weights keep their leverage.** Without a freeze, 0.9/0.1, 0.5/0.5 and 0.1/0.9 end in distinct
+  regions (Coupling gain per episode 26, 106, 144; Cohesion gain 26, 23, 6). The updating scales
+  compress the leverage: the effective exchange rates σ_Coupling/σ_Cohesion × w_Coh/w_Coup end at
+  15.4, 4.9 and 2.2 (7× apart for nominal weight ratios 81× apart).
+- **Self-balancing.** An objective whose gains grow gets a larger σ and so less weight; for 0.5/0.5 the
+  exchange rate peaks near 33 Coupling per Cohesion unit and falls to about 5, which is what lets the
+  policy find the Cohesion moves. A freeze at 10k fixes it near 10, at 50k/100k near 30 (Cohesion
+  moves rarely found). At 300k the 0.5/0.5 rate was still falling; whether it settles over longer
+  training is untested.
+- **Sampling within 100k FEs (final policies).** No freeze 0.5/0.5: HV 0.777 (trade-off plane) /
+  0.654 (all objectives) vs 0.751 / 0.569 with the 10k freeze, with lower spread over seeds; it is
+  above every NSGA-II run on 3/3 seeds in both views.
+- **No per-instance tuning.** The best freeze point depends on episode length and on how often the
+  policy was updated before it; no freeze has no such knob. Major frameworks (SB3, Baselines) update
+  the running statistics during training as well.
+
+Caveat for checkpoint selection: the best-policy metric is the scaled training return, whose scale
+drifts without a freeze. Comparisons across checkpoints are therefore biased (e.g. the best saved
+no-freeze checkpoints were at 128k–261k FEs and sampled HV 0.59, the final ones 0.78). Use the final
+policy (`--keep-checkpoints all`, last `ac_*`) or a raw-objective metric for selection.

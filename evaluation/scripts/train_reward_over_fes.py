@@ -46,7 +46,7 @@ def main():
     points = {run: training_values(run, options.metric, options.smooth) for run in runs}
     curves, stops, fe_axis = common.curves_over_training(runs, points, options, hold="last")
     options.variant = "train"
-    name = f"train_reward_{options.metric}" + (f"_smooth{options.smooth}" if options.smooth > 1 else "")
+    name = f"train_reward_{options.metric.replace('/', '-')}" + (f"_smooth{options.smooth}" if options.smooth > 1 else "")
     common.write_curves(curves, stops, fe_axis, runs, options, name, "training return",
                         "Training return (macro over envs)")
 

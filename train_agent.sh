@@ -3,8 +3,11 @@
 # Datasets are given, never generated here (see generate_dataset.sh): --train-path is required,
 # --val-path turns on periodic validation and --test-path the final run on the test dataset.
 # --select-on val stops on and keeps the best validation reward instead of the training return;
-# --final-mode greedy|both adds a greedy run to the final one.
+# --final-mode greedy|both adds a greedy run to the final one; --final-policy final runs the policy
+# after the last update on the test dataset instead of the best one.
 # --ac-model starts training from that checkpoint's weights (fresh optimizer and reward normalizer).
+# --checkpoint-fes N also stores the policy as ac_fe<k*N>.pth once training reaches each multiple of N
+# FEs; final_model.pth always holds the policy after the last update.
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PROJECT_DIR="$SCRIPT_DIR/server-executables"
@@ -60,7 +63,9 @@ while [[ "$#" -gt 0 ]]; do
     --eval-save-solutions) PY_FLAGS+=(--eval_save_solutions) ;;
     --select-on) SELECT_ON="$2"; PY_FLAGS+=(--select_on "$2"); shift ;;
     --final-mode) PY_FLAGS+=(--final_mode "$2"); shift ;;
+    --final-policy) PY_FLAGS+=(--final_policy "$2"); shift ;;
     --keep-checkpoints) PY_FLAGS+=(--keep_checkpoints "$2"); shift ;;
+    --checkpoint-fes) PY_FLAGS+=(--checkpoint_fes "$2"); shift ;;
     --ac-model) PY_FLAGS+=(--ac_model "$2"); shift ;;
     --allow-train-as-test) ALLOW_TRAIN_AS_TEST=1 ;;
     *) echo "Unknown parameter: $1" >&2; exit 1 ;;

@@ -1,0 +1,25 @@
+entry,kind,runs,view,hv_mean,hv_std,hv_median
+server,drl,1,all objectives,0.5694025863765386,0.0,0.5694025863765386
+sum-Cohesion0.1-Coupling0.9,drl,1,all objectives,0.5523701785048505,0.0,0.5523701785048505
+sum-Cohesion0.5-Coupling0.5,drl,1,all objectives,0.6266534560789285,0.0,0.6266534560789285
+sum-Cohesion0.9-Coupling0.1,drl,1,all objectives,0.40344558633786676,0.0,0.40344558633786676
+sum-Cohesion1,drl,1,all objectives,0.442625928330602,0.0,0.442625928330602
+sum-Coupling1,drl,1,all objectives,0.5509624242672125,0.0,0.5509624242672125
+merged: all settings,merged,1,all objectives,0.7444906871702814,0.0,0.7444906871702814
+merged: without server reward,merged,1,all objectives,0.741514603670533,0.0,0.741514603670533
+server,drl,1,trade-off plane,0.5694112210872269,0.0,0.5694112210872269
+sum-Cohesion0.1-Coupling0.9,drl,1,trade-off plane,0.5743068837376909,0.0,0.5743068837376909
+sum-Cohesion0.5-Coupling0.5,drl,1,trade-off plane,0.643812765142103,0.0,0.643812765142103
+sum-Cohesion0.9-Coupling0.1,drl,1,trade-off plane,0.3209668658711391,0.0,0.3209668658711391
+sum-Cohesion1,drl,1,trade-off plane,0.29955777493681973,0.0,0.29955777493681973
+sum-Coupling1,drl,1,trade-off plane,0.5452247106588993,0.0,0.5452247106588993
+merged: all settings,merged,1,trade-off plane,0.6963354445455953,0.0,0.6963354445455953
+merged: without server reward,merged,1,trade-off plane,0.693014079108673,0.0,0.693014079108673
+server,drl,1,CRA-Index view,1.0012405861072544,0.0,1.0012405861072544
+sum-Cohesion0.1-Coupling0.9,drl,1,CRA-Index view,1.0083312269335325,0.0,1.0083312269335325
+sum-Cohesion0.5-Coupling0.5,drl,1,CRA-Index view,0.9356762695549428,0.0,0.9356762695549428
+sum-Cohesion0.9-Coupling0.1,drl,1,CRA-Index view,0.4149957324019628,0.0,0.4149957324019628
+sum-Cohesion1,drl,1,CRA-Index view,0.3960555529390444,0.0,0.3960555529390444
+sum-Coupling1,drl,1,CRA-Index view,1.0082751481478547,0.0,1.0082751481478547
+merged: all settings,merged,1,CRA-Index view,1.0155568092287628,0.0,1.0155568092287628
+merged: without server reward,merged,1,CRA-Index view,1.0139946055714184,0.0,1.0139946055714184

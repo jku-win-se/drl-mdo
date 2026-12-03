@@ -274,11 +274,25 @@ if __name__ == "__main__":
         "lists every tick.",
     )
     parser.add_argument(
+        "--checkpoint_fes",
+        type=int,
+        default=0,
+        help="Also store the policy as ac_fe<N>.pth after the first update that reaches each multiple "
+        "N of this many FEs (0: off). final_model.pth always holds the policy after the last update.",
+    )
+    parser.add_argument(
         "--final_eval",
         choices=["none", "val", "test", "both"],
         default="none",
         help="After training, sample the best policy on these datasets of the server: one batch "
         "per model.",
+    )
+    parser.add_argument(
+        "--final_policy",
+        choices=["best", "final"],
+        default="best",
+        help="Policy behind --final_eval: the best policy (best_model.pth) or the policy after the "
+        "last update (final_model.pth).",
     )
     parser.add_argument(
         "--final_mode",

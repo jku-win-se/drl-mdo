@@ -1,0 +1,3213 @@
+[
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/101-1794997348.6548448",
+  "case": "cra",
+  "n_phases": 16,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000
+  ],
+  "old": 10,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 8,
+  "stop_primary": 14,
+  "quality": {
+   "old": {
+    "hv_all": 0.23128371802820294,
+    "hv_plane": 0.21280276042890942,
+    "best_primary": 0.5458603462382696
+   },
+   "new_all": {
+    "hv_all": 0.45485852152737305,
+    "hv_plane": 0.5290115845887182,
+    "best_primary": -44.87131077071701
+   },
+   "new_plane": {
+    "hv_all": 0.45485852152737305,
+    "hv_plane": 0.5290115845887182,
+    "best_primary": -44.87131077071701
+   },
+   "new_primary": {
+    "hv_all": 0.2743820274249636,
+    "hv_plane": 0.26585618332616856,
+    "best_primary": -0.6186241610904702
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/17-1794906003.429266",
+  "case": "cra",
+  "n_phases": 13,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000
+  ],
+  "old": 7,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 12,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.260799446966217,
+    "hv_plane": 0.2340825516250687,
+    "best_primary": 0.3508713605233974
+   },
+   "new_all": {
+    "hv_all": 0.45042987173360477,
+    "hv_plane": 0.5181895323369681,
+    "best_primary": -61.441510950178994
+   },
+   "new_plane": {
+    "hv_all": 0.45042987173360477,
+    "hv_plane": 0.5181895323369681,
+    "best_primary": -61.441510950178994
+   },
+   "new_primary": {
+    "hv_all": 0.2770684458848022,
+    "hv_plane": 0.27731154789822526,
+    "best_primary": 0.6349848382230517
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/23-1795003402.713323",
+  "case": "cra",
+  "n_phases": 18,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000
+  ],
+  "old": 12,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 17,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.26707851749576383,
+    "hv_plane": 0.23574584627513584,
+    "best_primary": 0.34111998096904594
+   },
+   "new_all": {
+    "hv_all": 0.42199048137292144,
+    "hv_plane": 0.4753099109404381,
+    "best_primary": -141.92950396825398
+   },
+   "new_plane": {
+    "hv_all": 0.41270873097326727,
+    "hv_plane": 0.5166675063296775,
+    "best_primary": -48.63938710462816
+   },
+   "new_primary": {
+    "hv_all": 0.2532073823397841,
+    "hv_plane": 0.21740396182096725,
+    "best_primary": 0.13218713902250726
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/42-1794903912.2228734",
+  "case": "cra",
+  "n_phases": 15,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000
+  ],
+  "old": 9,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 13,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.261752853269635,
+    "hv_plane": 0.22749072368225587,
+    "best_primary": 0.48207726475208157
+   },
+   "new_all": {
+    "hv_all": 0.4803108313185963,
+    "hv_plane": 0.5336575878683721,
+    "best_primary": -31.841836530890806
+   },
+   "new_plane": {
+    "hv_all": 0.4803108313185963,
+    "hv_plane": 0.5336575878683721,
+    "best_primary": -31.841836530890806
+   },
+   "new_primary": {
+    "hv_all": 0.23795286178412217,
+    "hv_plane": 0.2005845663484176,
+    "best_primary": -1.4291542049892711
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/5-1794909762.4778004",
+  "case": "cra",
+  "n_phases": 20,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000
+  ],
+  "old": 14,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 9,
+  "stop_primary": 14,
+  "quality": {
+   "old": {
+    "hv_all": 0.14652185428593306,
+    "hv_plane": 0.1333970234898429,
+    "best_primary": -6.1990215643744255
+   },
+   "new_all": {
+    "hv_all": 0.43424191490309366,
+    "hv_plane": 0.4296948801181249,
+    "best_primary": -143.3327116402116
+   },
+   "new_plane": {
+    "hv_all": 0.43424191490309366,
+    "hv_plane": 0.4296948801181249,
+    "best_primary": -143.3327116402116
+   },
+   "new_primary": {
+    "hv_all": 0.18044706493795293,
+    "hv_plane": 0.17740004528217385,
+    "best_primary": -6.088069183422044
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/55-1795005925.8742821",
+  "case": "cra",
+  "n_phases": 16,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000
+  ],
+  "old": 10,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 6,
+  "stop_primary": 11,
+  "quality": {
+   "old": {
+    "hv_all": 0.21167610553452082,
+    "hv_plane": 0.20935913565433442,
+    "best_primary": 0.4616034267090566
+   },
+   "new_all": {
+    "hv_all": 0.4172944090414184,
+    "hv_plane": 0.47831401391285777,
+    "best_primary": -126.25173611111109
+   },
+   "new_plane": {
+    "hv_all": 0.4079484179611768,
+    "hv_plane": 0.5021210365251133,
+    "best_primary": -7.271155773290131
+   },
+   "new_primary": {
+    "hv_all": 0.24331219103959034,
+    "hv_plane": 0.2666698825361059,
+    "best_primary": 0.10871485086002944
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/66-1795001829.8975914",
+  "case": "cra",
+  "n_phases": 11,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000
+  ],
+  "old": 5,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 10,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.3219707747236529,
+    "hv_plane": 0.31061582159595647,
+    "best_primary": 0.18614880312886178
+   },
+   "new_all": {
+    "hv_all": 0.42530511680590016,
+    "hv_plane": 0.5213024130170294,
+    "best_primary": -68.17760870379622
+   },
+   "new_plane": {
+    "hv_all": 0.42530511680590016,
+    "hv_plane": 0.5213024130170294,
+    "best_primary": -68.17760870379622
+   },
+   "new_primary": {
+    "hv_all": 0.23050686215505495,
+    "hv_plane": 0.21786988924152645,
+    "best_primary": -1.3202072645761893
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/7-1794999568.0899982",
+  "case": "cra",
+  "n_phases": 16,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000
+  ],
+  "old": 10,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 12,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.1668410594463551,
+    "hv_plane": 0.15489734521480453,
+    "best_primary": -6.088659716568838
+   },
+   "new_all": {
+    "hv_all": 0.3837555007324831,
+    "hv_plane": 0.45767159922851947,
+    "best_primary": -148.8913888888889
+   },
+   "new_plane": {
+    "hv_all": 0.3590966557324774,
+    "hv_plane": 0.48795486181793757,
+    "best_primary": -52.5323384948385
+   },
+   "new_primary": {
+    "hv_all": 0.20822771020422878,
+    "hv_plane": 0.20624246075124097,
+    "best_primary": -6.0915359971046925
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/88-1794912530.563492",
+  "case": "cra",
+  "n_phases": 11,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000
+  ],
+  "old": 5,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 10,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.24876113263060953,
+    "hv_plane": 0.24075128100375726,
+    "best_primary": 0.45689969593862784
+   },
+   "new_all": {
+    "hv_all": 0.4308716901806111,
+    "hv_plane": 0.495619316471484,
+    "best_primary": -18.918732796198544
+   },
+   "new_plane": {
+    "hv_all": 0.4308716901806111,
+    "hv_plane": 0.495619316471484,
+    "best_primary": -18.918732796198544
+   },
+   "new_primary": {
+    "hv_all": 0.23601192927713116,
+    "hv_plane": 0.219816826518846,
+    "best_primary": 0.5958217913334167
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-gatv2-rnn/92-1794907823.120158",
+  "case": "cra",
+  "n_phases": 14,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000
+  ],
+  "old": 8,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 8,
+  "stop_primary": 13,
+  "quality": {
+   "old": {
+    "hv_all": 0.26551916880697546,
+    "hv_plane": 0.28557998775546295,
+    "best_primary": 0.2161243332012912
+   },
+   "new_all": {
+    "hv_all": 0.39215479350769833,
+    "hv_plane": 0.382129325967645,
+    "best_primary": -173.84557539682538
+   },
+   "new_plane": {
+    "hv_all": 0.3828909162555323,
+    "hv_plane": 0.4439352123298378,
+    "best_primary": -54.26773214285714
+   },
+   "new_primary": {
+    "hv_all": 0.26551916880697546,
+    "hv_plane": 0.28557998775546295,
+    "best_primary": 0.2161243332012912
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/101-1794982477.0721102",
+  "case": "cra",
+  "n_phases": 23,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000,
+   440000
+  ],
+  "old": 17,
+  "new_all": 3,
+  "stop_all": 8,
+  "new_plane": 3,
+  "stop_plane": 8,
+  "new_primary": 22,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.2826771454143269,
+    "hv_plane": 0.3246428662475023,
+    "best_primary": 0.639664288784753
+   },
+   "new_all": {
+    "hv_all": 0.4269424433335097,
+    "hv_plane": 0.60238937155216,
+    "best_primary": -40.96529708651137
+   },
+   "new_plane": {
+    "hv_all": 0.4269424433335097,
+    "hv_plane": 0.60238937155216,
+    "best_primary": -40.96529708651137
+   },
+   "new_primary": {
+    "hv_all": 0.2755821656833423,
+    "hv_plane": 0.277220708270074,
+    "best_primary": 0.6096244397986557
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/17-1794893787.3678036",
+  "case": "cra",
+  "n_phases": 13,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000
+  ],
+  "old": 7,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 7,
+  "stop_plane": 12,
+  "new_primary": 12,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.32964405774246014,
+    "hv_plane": 0.3958251276668191,
+    "best_primary": -6.233290884648717
+   },
+   "new_all": {
+    "hv_all": 0.35660918812627374,
+    "hv_plane": 0.3645595450051804,
+    "best_primary": -96.28050793650795
+   },
+   "new_plane": {
+    "hv_all": 0.32964405774246014,
+    "hv_plane": 0.3958251276668191,
+    "best_primary": -6.233290884648717
+   },
+   "new_primary": {
+    "hv_all": 0.3264289590805117,
+    "hv_plane": 0.39517368046655904,
+    "best_primary": -6.224722632887586
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/23-1794990080.074261",
+  "case": "cra",
+  "n_phases": 22,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000
+  ],
+  "old": 16,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 9,
+  "stop_primary": 14,
+  "quality": {
+   "old": {
+    "hv_all": 0.1981242286470734,
+    "hv_plane": 0.22747648912883395,
+    "best_primary": -16.408312539713467
+   },
+   "new_all": {
+    "hv_all": 0.37403276324949336,
+    "hv_plane": 0.4142599828010711,
+    "best_primary": -151.22138888888887
+   },
+   "new_plane": {
+    "hv_all": 0.37403276324949336,
+    "hv_plane": 0.4142599828010711,
+    "best_primary": -151.22138888888887
+   },
+   "new_primary": {
+    "hv_all": 0.21471993657449578,
+    "hv_plane": 0.23336569944046254,
+    "best_primary": -18.04528248651933
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/42-1794891542.7480154",
+  "case": "cra",
+  "n_phases": 18,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000
+  ],
+  "old": 12,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 16,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.2520324162929879,
+    "hv_plane": 0.31613175475917316,
+    "best_primary": -16.5333379851143
+   },
+   "new_all": {
+    "hv_all": 0.37173402207196155,
+    "hv_plane": 0.3587809145674872,
+    "best_primary": -181.24333333333337
+   },
+   "new_plane": {
+    "hv_all": 0.36684237070288084,
+    "hv_plane": 0.4543195962405709,
+    "best_primary": -88.78138528138528
+   },
+   "new_primary": {
+    "hv_all": 0.26057980071283776,
+    "hv_plane": 0.31288380019219997,
+    "best_primary": -14.118323592341849
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/5-1794898794.976109",
+  "case": "cra",
+  "n_phases": 25,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000,
+   440000,
+   460000,
+   480000
+  ],
+  "old": 19,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 12,
+  "stop_primary": 17,
+  "quality": {
+   "old": {
+    "hv_all": 0.39075124534333655,
+    "hv_plane": 0.3947853766000942,
+    "best_primary": -16.542804644186226
+   },
+   "new_all": {
+    "hv_all": 0.33739286797039336,
+    "hv_plane": 0.24363563063065552,
+    "best_primary": -160.37535714285718
+   },
+   "new_plane": {
+    "hv_all": 0.33739286797039336,
+    "hv_plane": 0.24363563063065552,
+    "best_primary": -160.37535714285718
+   },
+   "new_primary": {
+    "hv_all": 0.3049587077591648,
+    "hv_plane": 0.3668891428199147,
+    "best_primary": -11.133222634348796
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/55-1794992837.0853193",
+  "case": "cra",
+  "n_phases": 37,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000,
+   440000,
+   460000,
+   480000,
+   500000,
+   520000,
+   540000,
+   560000,
+   580000,
+   600000,
+   620000,
+   640000,
+   660000,
+   680000,
+   700000,
+   720000
+  ],
+  "old": 31,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 17,
+  "stop_primary": 22,
+  "quality": {
+   "old": {
+    "hv_all": 0.3488588414683512,
+    "hv_plane": 0.38300174205509413,
+    "best_primary": -13.283720608805433
+   },
+   "new_all": {
+    "hv_all": 0.3801634218690005,
+    "hv_plane": 0.3136539000032262,
+    "best_primary": -159.9197817460318
+   },
+   "new_plane": {
+    "hv_all": 0.3801634218690005,
+    "hv_plane": 0.3136539000032262,
+    "best_primary": -159.9197817460318
+   },
+   "new_primary": {
+    "hv_all": 0.4111526417304475,
+    "hv_plane": 0.45960821951362985,
+    "best_primary": -10.73977594751964
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/66-1794987687.6604416",
+  "case": "cra",
+  "n_phases": 19,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000
+  ],
+  "old": 13,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 9,
+  "stop_primary": 15,
+  "quality": {
+   "old": {
+    "hv_all": 0.2713414239776896,
+    "hv_plane": 0.325425011729335,
+    "best_primary": -13.592691835093103
+   },
+   "new_all": {
+    "hv_all": 0.32288554834318706,
+    "hv_plane": 0.267957849026662,
+    "best_primary": -162.0914682539683
+   },
+   "new_plane": {
+    "hv_all": 0.30141116575316473,
+    "hv_plane": 0.31688614170664514,
+    "best_primary": -72.22652181152183
+   },
+   "new_primary": {
+    "hv_all": 0.36423819956623127,
+    "hv_plane": 0.45117238583708474,
+    "best_primary": -11.917399626517271
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/7-1794985294.7816548",
+  "case": "cra",
+  "n_phases": 19,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000
+  ],
+  "old": 13,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 14,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.283781893980583,
+    "hv_plane": 0.31432791059391063,
+    "best_primary": -13.527232834327213
+   },
+   "new_all": {
+    "hv_all": 0.348761813941788,
+    "hv_plane": 0.3419170342632425,
+    "best_primary": -151.06623015873018
+   },
+   "new_plane": {
+    "hv_all": 0.348761813941788,
+    "hv_plane": 0.3419170342632425,
+    "best_primary": -151.06623015873018
+   },
+   "new_primary": {
+    "hv_all": 0.3208849856788457,
+    "hv_plane": 0.35563277356723927,
+    "best_primary": -13.24136599721036
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/88-1794901829.6598046",
+  "case": "cra",
+  "n_phases": 17,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000
+  ],
+  "old": 11,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 13,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.2634115465256323,
+    "hv_plane": 0.32446946283748673,
+    "best_primary": -20.509857497879942
+   },
+   "new_all": {
+    "hv_all": 0.36474523666759506,
+    "hv_plane": 0.3885777530121167,
+    "best_primary": -158.61809523809524
+   },
+   "new_plane": {
+    "hv_all": 0.36474523666759506,
+    "hv_plane": 0.3885777530121167,
+    "best_primary": -158.61809523809524
+   },
+   "new_primary": {
+    "hv_all": 0.2805158954271266,
+    "hv_plane": 0.3576015984898033,
+    "best_primary": -22.30354323952621
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-sage-rnn/92-1794895445.3879516",
+  "case": "cra",
+  "n_phases": 27,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000,
+   440000,
+   460000,
+   480000,
+   500000,
+   520000
+  ],
+  "old": 21,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 18,
+  "stop_primary": 23,
+  "quality": {
+   "old": {
+    "hv_all": 0.35621333783955095,
+    "hv_plane": 0.49925761844000754,
+    "best_primary": -4.547455379427026
+   },
+   "new_all": {
+    "hv_all": 0.37683780192616145,
+    "hv_plane": 0.27330447538596225,
+    "best_primary": -173.62333333333333
+   },
+   "new_plane": {
+    "hv_all": 0.37683780192616145,
+    "hv_plane": 0.27330447538596225,
+    "best_primary": -173.62333333333333
+   },
+   "new_primary": {
+    "hv_all": 0.3925681678654729,
+    "hv_plane": 0.5404502537160714,
+    "best_primary": -4.705703895155565
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/101-1795008126.7512052",
+  "case": "cra",
+  "n_phases": 26,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000,
+   440000,
+   460000,
+   480000,
+   500000
+  ],
+  "old": 20,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 24,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.27633000747933545,
+    "hv_plane": 0.2868008129040574,
+    "best_primary": 0.22898177796077554
+   },
+   "new_all": {
+    "hv_all": 0.4175505878552217,
+    "hv_plane": 0.5261906524454023,
+    "best_primary": -101.74999689067548
+   },
+   "new_plane": {
+    "hv_all": 0.4175505878552217,
+    "hv_plane": 0.5261906524454023,
+    "best_primary": -101.74999689067548
+   },
+   "new_primary": {
+    "hv_all": 0.29286942876807853,
+    "hv_plane": 0.31096311776687463,
+    "best_primary": 0.06511374499729024
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/17-1794915921.2737813",
+  "case": "cra",
+  "n_phases": 21,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000
+  ],
+  "old": 15,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 20,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.28623023749688226,
+    "hv_plane": 0.33676282256038365,
+    "best_primary": 0.7216422801246095
+   },
+   "new_all": {
+    "hv_all": 0.355555524923009,
+    "hv_plane": 0.36573931865091586,
+    "best_primary": -149.1550396825397
+   },
+   "new_plane": {
+    "hv_all": 0.355555524923009,
+    "hv_plane": 0.36573931865091586,
+    "best_primary": -149.1550396825397
+   },
+   "new_primary": {
+    "hv_all": 0.30038047436407816,
+    "hv_plane": 0.34161518055740014,
+    "best_primary": 0.6746735141215827
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/23-1795018011.9238544",
+  "case": "cra",
+  "n_phases": 25,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000,
+   440000,
+   460000,
+   480000
+  ],
+  "old": 19,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 8,
+  "stop_primary": 13,
+  "quality": {
+   "old": {
+    "hv_all": 0.263845713733191,
+    "hv_plane": 0.29815177851944513,
+    "best_primary": 0.2475889214347668
+   },
+   "new_all": {
+    "hv_all": 0.3638239547703225,
+    "hv_plane": 0.41709326300563676,
+    "best_primary": -151.37845238095238
+   },
+   "new_plane": {
+    "hv_all": 0.3638239547703225,
+    "hv_plane": 0.41709326300563676,
+    "best_primary": -151.37845238095238
+   },
+   "new_primary": {
+    "hv_all": 0.19903881408243665,
+    "hv_plane": 0.2535387463539633,
+    "best_primary": -5.883407252022774
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/42-1794914136.8748515",
+  "case": "cra",
+  "n_phases": 12,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000
+  ],
+  "old": 6,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 3,
+  "stop_plane": 8,
+  "new_primary": 9,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.3119419467700417,
+    "hv_plane": 0.3459194604936092,
+    "best_primary": 0.4175332538927197
+   },
+   "new_all": {
+    "hv_all": 0.385990875474844,
+    "hv_plane": 0.4676407076209575,
+    "best_primary": -99.5106955782313
+   },
+   "new_plane": {
+    "hv_all": 0.37924440406113114,
+    "hv_plane": 0.5185280871729063,
+    "best_primary": -16.345562423111012
+   },
+   "new_primary": {
+    "hv_all": 0.2783025445541731,
+    "hv_plane": 0.30067710642888273,
+    "best_primary": -4.452503349469854
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/5-1794922044.2703428",
+  "case": "cra",
+  "n_phases": 17,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000
+  ],
+  "old": 11,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 3,
+  "stop_plane": 8,
+  "new_primary": 13,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.23683857112130502,
+    "hv_plane": 0.27057126672737986,
+    "best_primary": 0.3488826606677928
+   },
+   "new_all": {
+    "hv_all": 0.40496255469944575,
+    "hv_plane": 0.41758580228100445,
+    "best_primary": -147.39973412698413
+   },
+   "new_plane": {
+    "hv_all": 0.38315475729137366,
+    "hv_plane": 0.5296112007140399,
+    "best_primary": -44.60724863478641
+   },
+   "new_primary": {
+    "hv_all": 0.2408237290683007,
+    "hv_plane": 0.26611755436559886,
+    "best_primary": 0.4303604025857496
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/55-1795021532.9697068",
+  "case": "cra",
+  "n_phases": 20,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000
+  ],
+  "old": 14,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 14,
+  "stop_primary": 19,
+  "quality": {
+   "old": {
+    "hv_all": 0.2896713173544535,
+    "hv_plane": 0.33658526482153095,
+    "best_primary": -0.38752179674525167
+   },
+   "new_all": {
+    "hv_all": 0.388083229320246,
+    "hv_plane": 0.4293321752682572,
+    "best_primary": -143.71265873015875
+   },
+   "new_plane": {
+    "hv_all": 0.388083229320246,
+    "hv_plane": 0.4293321752682572,
+    "best_primary": -143.71265873015875
+   },
+   "new_primary": {
+    "hv_all": 0.2896713173544535,
+    "hv_plane": 0.33658526482153095,
+    "best_primary": -0.38752179674525167
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/66-1795014867.1075473",
+  "case": "cra",
+  "n_phases": 22,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000
+  ],
+  "old": 16,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 19,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.2015063313857842,
+    "hv_plane": 0.1770821669181908,
+    "best_primary": -3.2995259328272795
+   },
+   "new_all": {
+    "hv_all": 0.407447070406428,
+    "hv_plane": 0.3747683874843205,
+    "best_primary": -155.03125000000003
+   },
+   "new_plane": {
+    "hv_all": 0.31363607298116364,
+    "hv_plane": 0.4009334897851907,
+    "best_primary": -81.08069444444443
+   },
+   "new_primary": {
+    "hv_all": 0.20071543520350402,
+    "hv_plane": 0.18217582739949914,
+    "best_primary": -3.29054269676742
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/7-1795011745.667186",
+  "case": "cra",
+  "n_phases": 22,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000
+  ],
+  "old": 16,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 21,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.2454852500792561,
+    "hv_plane": 0.22114765796876293,
+    "best_primary": 0.6097923320484767
+   },
+   "new_all": {
+    "hv_all": 0.36604268728863915,
+    "hv_plane": 0.4130982373794917,
+    "best_primary": -143.50065476190477
+   },
+   "new_plane": {
+    "hv_all": 0.36604268728863915,
+    "hv_plane": 0.4130982373794917,
+    "best_primary": -143.50065476190477
+   },
+   "new_primary": {
+    "hv_all": 0.2621022173760687,
+    "hv_plane": 0.23010208571092935,
+    "best_primary": 0.33613534153969515
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/88-1794924425.6579719",
+  "case": "cra",
+  "n_phases": 20,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000
+  ],
+  "old": 14,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 15,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.22325228031204328,
+    "hv_plane": 0.25797622395951747,
+    "best_primary": -2.6043199782702477
+   },
+   "new_all": {
+    "hv_all": 0.3865346433727086,
+    "hv_plane": 0.36623351398762005,
+    "best_primary": -157.44555555555553
+   },
+   "new_plane": {
+    "hv_all": 0.3865346433727086,
+    "hv_plane": 0.36623351398762005,
+    "best_primary": -157.44555555555553
+   },
+   "new_primary": {
+    "hv_all": 0.24047836658295157,
+    "hv_plane": 0.25144546689610453,
+    "best_primary": -1.3100844956959699
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/cra/rq1a-cra-n20-p5-transformer-rnn/92-1794918924.1907341",
+  "case": "cra",
+  "n_phases": 22,
+  "fes": [
+   0,
+   20000,
+   40000,
+   60000,
+   80000,
+   100000,
+   120000,
+   140000,
+   160000,
+   180000,
+   200000,
+   220000,
+   240000,
+   260000,
+   280000,
+   300000,
+   320000,
+   340000,
+   360000,
+   380000,
+   400000,
+   420000
+  ],
+  "old": 16,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 2,
+  "stop_plane": 7,
+  "new_primary": 12,
+  "stop_primary": 17,
+  "quality": {
+   "old": {
+    "hv_all": 0.22619821033013482,
+    "hv_plane": 0.2873223200063176,
+    "best_primary": -0.9621835826494486
+   },
+   "new_all": {
+    "hv_all": 0.38223746625754673,
+    "hv_plane": 0.34889258993691336,
+    "best_primary": -172.34176587301587
+   },
+   "new_plane": {
+    "hv_all": 0.3423853540923184,
+    "hv_plane": 0.41204097828761005,
+    "best_primary": -96.48565476190478
+   },
+   "new_primary": {
+    "hv_all": 0.22604263121358792,
+    "hv_plane": 0.2785506506329788,
+    "best_primary": -2.3869858360114424
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/101-1795030274.0102203",
+  "case": "sp",
+  "n_phases": 18,
+  "fes": [
+   0,
+   20168,
+   40206,
+   60225,
+   80225,
+   100225,
+   120225,
+   140225,
+   160225,
+   180225,
+   200225,
+   220225,
+   240225,
+   260225,
+   280225,
+   300225,
+   320225,
+   340225
+  ],
+  "old": 12,
+  "new_all": 8,
+  "stop_all": 13,
+  "new_plane": 4,
+  "stop_plane": 9,
+  "new_primary": 4,
+  "stop_primary": 9,
+  "quality": {
+   "old": {
+    "hv_all": 0.6452291396959755,
+    "hv_plane": 0.498828107338667,
+    "best_primary": 4.287202645879437
+   },
+   "new_all": {
+    "hv_all": 0.6545491020353026,
+    "hv_plane": 0.5214036445399096,
+    "best_primary": 4.451432810857275
+   },
+   "new_plane": {
+    "hv_all": 0.6364317457495619,
+    "hv_plane": 0.5478385720848593,
+    "best_primary": 4.182017852118384
+   },
+   "new_primary": {
+    "hv_all": 0.6364317457495619,
+    "hv_plane": 0.5478385720848593,
+    "best_primary": 4.182017852118384
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/17-1794879798.6392906",
+  "case": "sp",
+  "n_phases": 18,
+  "fes": [
+   0,
+   20207,
+   40299,
+   60299,
+   80299,
+   100318,
+   120318,
+   140337,
+   160356,
+   180356,
+   200356,
+   220356,
+   240356,
+   260356,
+   280356,
+   300356,
+   320356,
+   340356
+  ],
+  "old": 12,
+  "new_all": 17,
+  "stop_all": null,
+  "new_plane": 12,
+  "stop_plane": 17,
+  "new_primary": 16,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.7100146136982541,
+    "hv_plane": 0.6164827601951033,
+    "best_primary": 2.3937241284713227
+   },
+   "new_all": {
+    "hv_all": 0.765115330235224,
+    "hv_plane": 0.6096528242012207,
+    "best_primary": 2.339479016593228
+   },
+   "new_plane": {
+    "hv_all": 0.7100146136982541,
+    "hv_plane": 0.6164827601951033,
+    "best_primary": 2.3937241284713227
+   },
+   "new_primary": {
+    "hv_all": 0.7363583205733103,
+    "hv_plane": 0.5561942566928075,
+    "best_primary": 2.553630946455577
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/23-1795035085.3055627",
+  "case": "sp",
+  "n_phases": 29,
+  "fes": [
+   0,
+   20263,
+   40301,
+   60301,
+   80301,
+   100301,
+   120301,
+   140301,
+   160301,
+   180301,
+   200301,
+   220301,
+   240320,
+   260320,
+   280320,
+   300320,
+   320320,
+   340320,
+   360320,
+   380320,
+   400320,
+   420320,
+   440320,
+   460320,
+   480320,
+   500339,
+   520339,
+   540339,
+   560339
+  ],
+  "old": 23,
+  "new_all": 26,
+  "stop_all": null,
+  "new_plane": 16,
+  "stop_plane": 21,
+  "new_primary": 28,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.7670091610929938,
+    "hv_plane": 0.5239662025904626,
+    "best_primary": 2.0849373814736616
+   },
+   "new_all": {
+    "hv_all": 0.788733143161452,
+    "hv_plane": 0.5465418452302123,
+    "best_primary": 2.1267377740154947
+   },
+   "new_plane": {
+    "hv_all": 0.6803401538505682,
+    "hv_plane": 0.42787411143392384,
+    "best_primary": 2.5239258208254305
+   },
+   "new_primary": {
+    "hv_all": 0.7757360130944894,
+    "hv_plane": 0.5065496238363257,
+    "best_primary": 2.13922424563198
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/42-1794878601.9865003",
+  "case": "sp",
+  "n_phases": 13,
+  "fes": [
+   0,
+   20191,
+   40210,
+   60210,
+   80229,
+   100229,
+   120229,
+   140229,
+   160229,
+   180229,
+   200229,
+   220229,
+   240229
+  ],
+  "old": 7,
+  "new_all": 7,
+  "stop_all": 12,
+  "new_plane": 7,
+  "stop_plane": 12,
+  "new_primary": 7,
+  "stop_primary": 12,
+  "quality": {
+   "old": {
+    "hv_all": 0.7282336840087639,
+    "hv_plane": 0.5765252393789897,
+    "best_primary": 3.0987985126630897
+   },
+   "new_all": {
+    "hv_all": 0.7282336840087639,
+    "hv_plane": 0.5765252393789897,
+    "best_primary": 3.0987985126630897
+   },
+   "new_plane": {
+    "hv_all": 0.7282336840087639,
+    "hv_plane": 0.5765252393789897,
+    "best_primary": 3.0987985126630897
+   },
+   "new_primary": {
+    "hv_all": 0.7282336840087639,
+    "hv_plane": 0.5765252393789897,
+    "best_primary": 3.0987985126630897
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/5-1794882628.462339",
+  "case": "sp",
+  "n_phases": 15,
+  "fes": [
+   0,
+   20225,
+   40244,
+   60263,
+   80263,
+   100263,
+   120263,
+   140263,
+   160263,
+   180263,
+   200263,
+   220263,
+   240263,
+   260263,
+   280263
+  ],
+  "old": 9,
+  "new_all": 14,
+  "stop_all": null,
+  "new_plane": 14,
+  "stop_plane": null,
+  "new_primary": 14,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.7764156552364062,
+    "hv_plane": 0.6191103508154279,
+    "best_primary": 3.2184359302041465
+   },
+   "new_all": {
+    "hv_all": 0.8152038268585867,
+    "hv_plane": 0.6522460083320182,
+    "best_primary": 3.1236582473744576
+   },
+   "new_plane": {
+    "hv_all": 0.8152038268585867,
+    "hv_plane": 0.6522460083320182,
+    "best_primary": 3.1236582473744576
+   },
+   "new_primary": {
+    "hv_all": 0.8152038268585867,
+    "hv_plane": 0.6522460083320182,
+    "best_primary": 3.1236582473744576
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/55-1795037852.1993313",
+  "case": "sp",
+  "n_phases": 19,
+  "fes": [
+   0,
+   20141,
+   40141,
+   60179,
+   80179,
+   100179,
+   120179,
+   140179,
+   160198,
+   180198,
+   200198,
+   220198,
+   240198,
+   260217,
+   280217,
+   300217,
+   320217,
+   340217,
+   360217
+  ],
+  "old": 13,
+  "new_all": 11,
+  "stop_all": 16,
+  "new_plane": 11,
+  "stop_plane": 16,
+  "new_primary": 18,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.6787049442310713,
+    "hv_plane": 0.5337939071061908,
+    "best_primary": 2.5870978169698136
+   },
+   "new_all": {
+    "hv_all": 0.7047069923212887,
+    "hv_plane": 0.5904628163661928,
+    "best_primary": 2.464431110370268
+   },
+   "new_plane": {
+    "hv_all": 0.7047069923212887,
+    "hv_plane": 0.5904628163661928,
+    "best_primary": 2.464431110370268
+   },
+   "new_primary": {
+    "hv_all": 0.7369160494310945,
+    "hv_plane": 0.643629614688148,
+    "best_primary": 2.313393946596263
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/66-1795033254.8720286",
+  "case": "sp",
+  "n_phases": 19,
+  "fes": [
+   0,
+   20301,
+   40320,
+   60320,
+   80358,
+   100358,
+   120358,
+   140377,
+   160377,
+   180377,
+   200377,
+   220377,
+   240377,
+   260377,
+   280377,
+   300377,
+   320377,
+   340377,
+   360377
+  ],
+  "old": 13,
+  "new_all": 13,
+  "stop_all": 18,
+  "new_plane": 13,
+  "stop_plane": 18,
+  "new_primary": 13,
+  "stop_primary": 18,
+  "quality": {
+   "old": {
+    "hv_all": 0.7878696384233732,
+    "hv_plane": 0.7441522855642427,
+    "best_primary": 2.891037987534986
+   },
+   "new_all": {
+    "hv_all": 0.7878696384233732,
+    "hv_plane": 0.7441522855642427,
+    "best_primary": 2.891037987534986
+   },
+   "new_plane": {
+    "hv_all": 0.7878696384233732,
+    "hv_plane": 0.7441522855642427,
+    "best_primary": 2.891037987534986
+   },
+   "new_primary": {
+    "hv_all": 0.7878696384233732,
+    "hv_plane": 0.7441522855642427,
+    "best_primary": 2.891037987534986
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/7-1795031979.322576",
+  "case": "sp",
+  "n_phases": 13,
+  "fes": [
+   0,
+   20267,
+   40361,
+   60418,
+   80418,
+   100418,
+   120418,
+   140418,
+   160418,
+   180418,
+   200418,
+   220418,
+   240418
+  ],
+  "old": 7,
+  "new_all": 12,
+  "stop_all": null,
+  "new_plane": 12,
+  "stop_plane": null,
+  "new_primary": 12,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.731867850345667,
+    "hv_plane": 0.48235114354063846,
+    "best_primary": 2.9414504880539267
+   },
+   "new_all": {
+    "hv_all": 0.8025362420128757,
+    "hv_plane": 0.5739902004473595,
+    "best_primary": 2.5809232194511305
+   },
+   "new_plane": {
+    "hv_all": 0.8025362420128757,
+    "hv_plane": 0.5739902004473595,
+    "best_primary": 2.5809232194511305
+   },
+   "new_primary": {
+    "hv_all": 0.8025362420128757,
+    "hv_plane": 0.5739902004473595,
+    "best_primary": 2.5809232194511305
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/88-1794883999.2360392",
+  "case": "sp",
+  "n_phases": 18,
+  "fes": [
+   0,
+   20159,
+   40178,
+   60178,
+   80178,
+   100178,
+   120178,
+   140178,
+   160178,
+   180178,
+   200178,
+   220178,
+   240178,
+   260178,
+   280178,
+   300178,
+   320178,
+   340178
+  ],
+  "old": 12,
+  "new_all": 12,
+  "stop_all": 17,
+  "new_plane": 12,
+  "stop_plane": 17,
+  "new_primary": 13,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.7650086346237825,
+    "hv_plane": 0.6617763981739244,
+    "best_primary": 2.2986724563980787
+   },
+   "new_all": {
+    "hv_all": 0.7650086346237825,
+    "hv_plane": 0.6617763981739244,
+    "best_primary": 2.2986724563980787
+   },
+   "new_plane": {
+    "hv_all": 0.7650086346237825,
+    "hv_plane": 0.6617763981739244,
+    "best_primary": 2.2986724563980787
+   },
+   "new_primary": {
+    "hv_all": 0.7197683417802939,
+    "hv_plane": 0.5495272538313212,
+    "best_primary": 2.3968359143415676
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-gatv2-rnn/92-1794881432.774483",
+  "case": "sp",
+  "n_phases": 13,
+  "fes": [
+   0,
+   20231,
+   40269,
+   60269,
+   80269,
+   100269,
+   120269,
+   140269,
+   160269,
+   180269,
+   200269,
+   220269,
+   240269
+  ],
+  "old": 7,
+  "new_all": 12,
+  "stop_all": null,
+  "new_plane": 12,
+  "stop_plane": null,
+  "new_primary": 11,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.6893822346363938,
+    "hv_plane": 0.6773477758833468,
+    "best_primary": 3.258911163068858
+   },
+   "new_all": {
+    "hv_all": 0.7024514834878094,
+    "hv_plane": 0.6856586851214328,
+    "best_primary": 3.215229771209189
+   },
+   "new_plane": {
+    "hv_all": 0.7024514834878094,
+    "hv_plane": 0.6856586851214328,
+    "best_primary": 3.215229771209189
+   },
+   "new_primary": {
+    "hv_all": 0.6554725156094746,
+    "hv_plane": 0.5894217849552672,
+    "best_primary": 3.1631384024500644
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/101-1795024400.9059343",
+  "case": "sp",
+  "n_phases": 16,
+  "fes": [
+   0,
+   20169,
+   40169,
+   60169,
+   80169,
+   100169,
+   120169,
+   140169,
+   160169,
+   180169,
+   200169,
+   220169,
+   240169,
+   260169,
+   280169,
+   300169
+  ],
+  "old": 10,
+  "new_all": 6,
+  "stop_all": 11,
+  "new_plane": 6,
+  "stop_plane": 11,
+  "new_primary": 1,
+  "stop_primary": 6,
+  "quality": {
+   "old": {
+    "hv_all": 0.5404167948988536,
+    "hv_plane": 0.4581258741472641,
+    "best_primary": 7.439054994437581
+   },
+   "new_all": {
+    "hv_all": 0.5544588745922269,
+    "hv_plane": 0.5025357061412491,
+    "best_primary": 7.155873398644824
+   },
+   "new_plane": {
+    "hv_all": 0.5544588745922269,
+    "hv_plane": 0.5025357061412491,
+    "best_primary": 7.155873398644824
+   },
+   "new_primary": {
+    "hv_all": 0.5444075367559981,
+    "hv_plane": 0.47432776267809373,
+    "best_primary": 7.472591778798424
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/17-1794872697.69933",
+  "case": "sp",
+  "n_phases": 18,
+  "fes": [
+   0,
+   20173,
+   40247,
+   60266,
+   80266,
+   100266,
+   120266,
+   140266,
+   160266,
+   180266,
+   200266,
+   220266,
+   240266,
+   260266,
+   280266,
+   300266,
+   320266,
+   340266
+  ],
+  "old": 12,
+  "new_all": 5,
+  "stop_all": 10,
+  "new_plane": 6,
+  "stop_plane": 11,
+  "new_primary": 16,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.6543349002168707,
+    "hv_plane": 0.5252867573967429,
+    "best_primary": 6.147256084720451
+   },
+   "new_all": {
+    "hv_all": 0.5934205466779353,
+    "hv_plane": 0.32447549317442215,
+    "best_primary": 7.2419972194592415
+   },
+   "new_plane": {
+    "hv_all": 0.5883485174837675,
+    "hv_plane": 0.32579238403697397,
+    "best_primary": 6.9115435043620606
+   },
+   "new_primary": {
+    "hv_all": 0.592568349206691,
+    "hv_plane": 0.34276905532193525,
+    "best_primary": 6.679955375909088
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/23-1795027993.0780456",
+  "case": "sp",
+  "n_phases": 14,
+  "fes": [
+   0,
+   20224,
+   40243,
+   60243,
+   80243,
+   100243,
+   120243,
+   140243,
+   160243,
+   180243,
+   200243,
+   220243,
+   240243,
+   260243
+  ],
+  "old": 8,
+  "new_all": 10,
+  "stop_all": null,
+  "new_plane": 10,
+  "stop_plane": null,
+  "new_primary": 10,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.5971183070539192,
+    "hv_plane": 0.45861284291089544,
+    "best_primary": 6.718918456648676
+   },
+   "new_all": {
+    "hv_all": 0.6173016440871987,
+    "hv_plane": 0.5236401161380531,
+    "best_primary": 6.376012608734254
+   },
+   "new_plane": {
+    "hv_all": 0.6173016440871987,
+    "hv_plane": 0.5236401161380531,
+    "best_primary": 6.376012608734254
+   },
+   "new_primary": {
+    "hv_all": 0.6173016440871987,
+    "hv_plane": 0.5236401161380531,
+    "best_primary": 6.376012608734254
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/42-1794871361.299763",
+  "case": "sp",
+  "n_phases": 16,
+  "fes": [
+   0,
+   20191,
+   40191,
+   60191,
+   80191,
+   100191,
+   120191,
+   140191,
+   160191,
+   180191,
+   200191,
+   220191,
+   240191,
+   260191,
+   280191,
+   300191
+  ],
+  "old": 10,
+  "new_all": 4,
+  "stop_all": 9,
+  "new_plane": 4,
+  "stop_plane": 9,
+  "new_primary": 4,
+  "stop_primary": 9,
+  "quality": {
+   "old": {
+    "hv_all": 0.528656576935132,
+    "hv_plane": 0.4651208056547421,
+    "best_primary": 7.1080634557304165
+   },
+   "new_all": {
+    "hv_all": 0.6291200876143763,
+    "hv_plane": 0.562320675543154,
+    "best_primary": 6.705848765612535
+   },
+   "new_plane": {
+    "hv_all": 0.6291200876143763,
+    "hv_plane": 0.562320675543154,
+    "best_primary": 6.705848765612535
+   },
+   "new_primary": {
+    "hv_all": 0.6291200876143763,
+    "hv_plane": 0.562320675543154,
+    "best_primary": 6.705848765612535
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/5-1794875591.4381948",
+  "case": "sp",
+  "n_phases": 22,
+  "fes": [
+   0,
+   20213,
+   40251,
+   60251,
+   80251,
+   100251,
+   120251,
+   140251,
+   160251,
+   180251,
+   200251,
+   220251,
+   240251,
+   260251,
+   280251,
+   300251,
+   320251,
+   340251,
+   360251,
+   380251,
+   400251,
+   420251
+  ],
+  "old": 16,
+  "new_all": 1,
+  "stop_all": 6,
+  "new_plane": 1,
+  "stop_plane": 6,
+  "new_primary": 19,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.5534867314160271,
+    "hv_plane": 0.4204323789556311,
+    "best_primary": 6.549342395199082
+   },
+   "new_all": {
+    "hv_all": 0.3882716407233263,
+    "hv_plane": 0.30474837321855125,
+    "best_primary": 7.634368767510279
+   },
+   "new_plane": {
+    "hv_all": 0.3882716407233263,
+    "hv_plane": 0.30474837321855125,
+    "best_primary": 7.634368767510279
+   },
+   "new_primary": {
+    "hv_all": 0.6079602924643318,
+    "hv_plane": 0.5003183180739742,
+    "best_primary": 6.02199756065022
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/55-1795029171.1024094",
+  "case": "sp",
+  "n_phases": 13,
+  "fes": [
+   0,
+   20160,
+   40160,
+   60160,
+   80160,
+   100160,
+   120160,
+   140160,
+   160160,
+   180160,
+   200160,
+   220160,
+   240160
+  ],
+  "old": 7,
+  "new_all": 8,
+  "stop_all": null,
+  "new_plane": 10,
+  "stop_plane": null,
+  "new_primary": 10,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.5520876854678554,
+    "hv_plane": 0.45500714568037337,
+    "best_primary": 6.834976817662858
+   },
+   "new_all": {
+    "hv_all": 0.6007789530244165,
+    "hv_plane": 0.5101543855406484,
+    "best_primary": 6.435543988337885
+   },
+   "new_plane": {
+    "hv_all": 0.577931120517437,
+    "hv_plane": 0.5305856861849065,
+    "best_primary": 6.733897810770595
+   },
+   "new_primary": {
+    "hv_all": 0.577931120517437,
+    "hv_plane": 0.5305856861849065,
+    "best_primary": 6.733897810770595
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/66-1795026797.0791461",
+  "case": "sp",
+  "n_phases": 14,
+  "fes": [
+   0,
+   20285,
+   40304,
+   60304,
+   80304,
+   100304,
+   120304,
+   140304,
+   160304,
+   180304,
+   200304,
+   220304,
+   240304,
+   260304
+  ],
+  "old": 8,
+  "new_all": 9,
+  "stop_all": null,
+  "new_plane": 4,
+  "stop_plane": 9,
+  "new_primary": 4,
+  "stop_primary": 9,
+  "quality": {
+   "old": {
+    "hv_all": 0.5177049586648491,
+    "hv_plane": 0.4413882060949148,
+    "best_primary": 7.051006172939926
+   },
+   "new_all": {
+    "hv_all": 0.6039277016097473,
+    "hv_plane": 0.517565059100219,
+    "best_primary": 6.960082059476036
+   },
+   "new_plane": {
+    "hv_all": 0.5877700680446292,
+    "hv_plane": 0.5213683760512277,
+    "best_primary": 6.39384809013363
+   },
+   "new_primary": {
+    "hv_all": 0.5877700680446292,
+    "hv_plane": 0.5213683760512277,
+    "best_primary": 6.39384809013363
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/7-1795025814.2600265",
+  "case": "sp",
+  "n_phases": 11,
+  "fes": [
+   0,
+   20215,
+   40253,
+   60253,
+   80253,
+   100253,
+   120253,
+   140253,
+   160253,
+   180253,
+   200253
+  ],
+  "old": 5,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 6,
+  "stop_plane": null,
+  "new_primary": 2,
+  "stop_primary": 7,
+  "quality": {
+   "old": {
+    "hv_all": 0.5645405537060608,
+    "hv_plane": 0.47340371132047715,
+    "best_primary": 7.228120832069104
+   },
+   "new_all": {
+    "hv_all": 0.5789201492530573,
+    "hv_plane": 0.473328536075698,
+    "best_primary": 7.33777332862873
+   },
+   "new_plane": {
+    "hv_all": 0.5402590660262715,
+    "hv_plane": 0.5167434518412769,
+    "best_primary": 7.0112007178321365
+   },
+   "new_primary": {
+    "hv_all": 0.5789201492530573,
+    "hv_plane": 0.473328536075698,
+    "best_primary": 7.33777332862873
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/88-1794877421.0292697",
+  "case": "sp",
+  "n_phases": 14,
+  "fes": [
+   0,
+   20234,
+   40234,
+   60234,
+   80234,
+   100234,
+   120234,
+   140234,
+   160234,
+   180234,
+   200234,
+   220234,
+   240234,
+   260234
+  ],
+  "old": 8,
+  "new_all": 4,
+  "stop_all": 9,
+  "new_plane": 4,
+  "stop_plane": 10,
+  "new_primary": 4,
+  "stop_primary": 9,
+  "quality": {
+   "old": {
+    "hv_all": 0.490773485492978,
+    "hv_plane": 0.4000350789146818,
+    "best_primary": 6.886185924108462
+   },
+   "new_all": {
+    "hv_all": 0.5017341172340165,
+    "hv_plane": 0.44897404577753397,
+    "best_primary": 6.795735631724699
+   },
+   "new_plane": {
+    "hv_all": 0.5017341172340165,
+    "hv_plane": 0.44897404577753397,
+    "best_primary": 6.795735631724699
+   },
+   "new_primary": {
+    "hv_all": 0.5017341172340165,
+    "hv_plane": 0.44897404577753397,
+    "best_primary": 6.795735631724699
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-sage-rnn/92-1794874187.128541",
+  "case": "sp",
+  "n_phases": 17,
+  "fes": [
+   0,
+   20208,
+   40208,
+   60208,
+   80208,
+   100208,
+   120208,
+   140208,
+   160208,
+   180208,
+   200208,
+   220208,
+   240208,
+   260208,
+   280208,
+   300208,
+   320208
+  ],
+  "old": 11,
+  "new_all": 2,
+  "stop_all": 7,
+  "new_plane": 11,
+  "stop_plane": 16,
+  "new_primary": 2,
+  "stop_primary": 7,
+  "quality": {
+   "old": {
+    "hv_all": 0.49358531172170633,
+    "hv_plane": 0.378339202340818,
+    "best_primary": 6.647250530833555
+   },
+   "new_all": {
+    "hv_all": 0.46617737502377227,
+    "hv_plane": 0.31875879289731535,
+    "best_primary": 7.321039321034749
+   },
+   "new_plane": {
+    "hv_all": 0.49358531172170633,
+    "hv_plane": 0.378339202340818,
+    "best_primary": 6.647250530833555
+   },
+   "new_primary": {
+    "hv_all": 0.46617737502377227,
+    "hv_plane": 0.31875879289731535,
+    "best_primary": 7.321039321034749
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/101-1795039680.368784",
+  "case": "sp",
+  "n_phases": 14,
+  "fes": [
+   0,
+   20265,
+   40265,
+   60265,
+   80265,
+   100265,
+   120265,
+   140265,
+   160265,
+   180265,
+   200265,
+   220265,
+   240265,
+   260265
+  ],
+  "old": 8,
+  "new_all": 3,
+  "stop_all": 8,
+  "new_plane": 3,
+  "stop_plane": 8,
+  "new_primary": 12,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.6177471026961184,
+    "hv_plane": 0.4210922710221149,
+    "best_primary": 5.496613226709075
+   },
+   "new_all": {
+    "hv_all": 0.6149177102169684,
+    "hv_plane": 0.42218414656382797,
+    "best_primary": 5.40862333580624
+   },
+   "new_plane": {
+    "hv_all": 0.6149177102169684,
+    "hv_plane": 0.42218414656382797,
+    "best_primary": 5.40862333580624
+   },
+   "new_primary": {
+    "hv_all": 0.6335993996128015,
+    "hv_plane": 0.4050101995979782,
+    "best_primary": 5.412135399989592
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/17-1794886939.5946672",
+  "case": "sp",
+  "n_phases": 15,
+  "fes": [
+   0,
+   20171,
+   40190,
+   60228,
+   80228,
+   100228,
+   120228,
+   140228,
+   160228,
+   180228,
+   200228,
+   220228,
+   240228,
+   260228,
+   280228
+  ],
+  "old": 9,
+  "new_all": 9,
+  "stop_all": 14,
+  "new_plane": 9,
+  "stop_plane": 14,
+  "new_primary": 9,
+  "stop_primary": 14,
+  "quality": {
+   "old": {
+    "hv_all": 0.7268894101787376,
+    "hv_plane": 0.5729215285000713,
+    "best_primary": 4.702831896321625
+   },
+   "new_all": {
+    "hv_all": 0.7268894101787376,
+    "hv_plane": 0.5729215285000713,
+    "best_primary": 4.702831896321625
+   },
+   "new_plane": {
+    "hv_all": 0.7268894101787376,
+    "hv_plane": 0.5729215285000713,
+    "best_primary": 4.702831896321625
+   },
+   "new_primary": {
+    "hv_all": 0.7268894101787376,
+    "hv_plane": 0.5729215285000713,
+    "best_primary": 4.702831896321625
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/23-1795043993.0745006",
+  "case": "sp",
+  "n_phases": 20,
+  "fes": [
+   0,
+   20245,
+   40302,
+   60302,
+   80302,
+   100302,
+   120302,
+   140302,
+   160302,
+   180302,
+   200302,
+   220302,
+   240302,
+   260302,
+   280302,
+   300302,
+   320302,
+   340302,
+   360302,
+   380302
+  ],
+  "old": 14,
+  "new_all": 13,
+  "stop_all": 18,
+  "new_plane": 13,
+  "stop_plane": 18,
+  "new_primary": 15,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.5675924002044488,
+    "hv_plane": 0.5391482035902064,
+    "best_primary": 4.729880311646045
+   },
+   "new_all": {
+    "hv_all": 0.6099117582843641,
+    "hv_plane": 0.5943534522360883,
+    "best_primary": 4.515261509861167
+   },
+   "new_plane": {
+    "hv_all": 0.6099117582843641,
+    "hv_plane": 0.5943534522360883,
+    "best_primary": 4.515261509861167
+   },
+   "new_primary": {
+    "hv_all": 0.5876275825546231,
+    "hv_plane": 0.5425200573463099,
+    "best_primary": 4.534511491434857
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/42-1794885639.4462838",
+  "case": "sp",
+  "n_phases": 14,
+  "fes": [
+   0,
+   20229,
+   40229,
+   60229,
+   80229,
+   100229,
+   120248,
+   140248,
+   160267,
+   180267,
+   200267,
+   220267,
+   240267,
+   260267
+  ],
+  "old": 8,
+  "new_all": 11,
+  "stop_all": null,
+  "new_plane": 11,
+  "stop_plane": null,
+  "new_primary": 11,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.5768763934152951,
+    "hv_plane": 0.528425685332159,
+    "best_primary": 5.76831858614925
+   },
+   "new_all": {
+    "hv_all": 0.6106645154311698,
+    "hv_plane": 0.6385240498237854,
+    "best_primary": 5.297364524211532
+   },
+   "new_plane": {
+    "hv_all": 0.6106645154311698,
+    "hv_plane": 0.6385240498237854,
+    "best_primary": 5.297364524211532
+   },
+   "new_primary": {
+    "hv_all": 0.6106645154311698,
+    "hv_plane": 0.6385240498237854,
+    "best_primary": 5.297364524211532
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/5-1794889457.7061138",
+  "case": "sp",
+  "n_phases": 12,
+  "fes": [
+   0,
+   20213,
+   40232,
+   60232,
+   80232,
+   100232,
+   120232,
+   140251,
+   160251,
+   180251,
+   200251,
+   220251
+  ],
+  "old": 6,
+  "new_all": 6,
+  "stop_all": 11,
+  "new_plane": 6,
+  "stop_plane": 11,
+  "new_primary": 6,
+  "stop_primary": 11,
+  "quality": {
+   "old": {
+    "hv_all": 0.6696076798995185,
+    "hv_plane": 0.6089110911917369,
+    "best_primary": 5.575949545919672
+   },
+   "new_all": {
+    "hv_all": 0.6696076798995185,
+    "hv_plane": 0.6089110911917369,
+    "best_primary": 5.575949545919672
+   },
+   "new_plane": {
+    "hv_all": 0.6696076798995185,
+    "hv_plane": 0.6089110911917369,
+    "best_primary": 5.575949545919672
+   },
+   "new_primary": {
+    "hv_all": 0.6696076798995185,
+    "hv_plane": 0.6089110911917369,
+    "best_primary": 5.575949545919672
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/55-1795045940.7421255",
+  "case": "sp",
+  "n_phases": 17,
+  "fes": [
+   0,
+   20141,
+   40141,
+   60160,
+   80160,
+   100160,
+   120160,
+   140160,
+   160160,
+   180160,
+   200160,
+   220160,
+   240160,
+   260160,
+   280160,
+   300160,
+   320160
+  ],
+  "old": 11,
+  "new_all": 8,
+  "stop_all": 14,
+  "new_plane": 11,
+  "stop_plane": 16,
+  "new_primary": 7,
+  "stop_primary": 13,
+  "quality": {
+   "old": {
+    "hv_all": 0.6737566077192426,
+    "hv_plane": 0.6763688727910695,
+    "best_primary": 4.919699823543207
+   },
+   "new_all": {
+    "hv_all": 0.6724623069411017,
+    "hv_plane": 0.6352377726794856,
+    "best_primary": 4.99677100115961
+   },
+   "new_plane": {
+    "hv_all": 0.6737566077192426,
+    "hv_plane": 0.6763688727910695,
+    "best_primary": 4.919699823543207
+   },
+   "new_primary": {
+    "hv_all": 0.6453121921078047,
+    "hv_plane": 0.5998335969568773,
+    "best_primary": 5.243246005570169
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/66-1795042800.1544778",
+  "case": "sp",
+  "n_phases": 12,
+  "fes": [
+   0,
+   20263,
+   40281,
+   60281,
+   80281,
+   100281,
+   120281,
+   140281,
+   160281,
+   180281,
+   200281,
+   220281
+  ],
+  "old": 6,
+  "new_all": 9,
+  "stop_all": null,
+  "new_plane": 10,
+  "stop_plane": null,
+  "new_primary": 11,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.6040668518571009,
+    "hv_plane": 0.47993738500161587,
+    "best_primary": 5.202311698082257
+   },
+   "new_all": {
+    "hv_all": 0.6562162812878698,
+    "hv_plane": 0.5556583036564194,
+    "best_primary": 5.073328818342341
+   },
+   "new_plane": {
+    "hv_all": 0.6329247334989565,
+    "hv_plane": 0.5710968846735456,
+    "best_primary": 4.970635150087745
+   },
+   "new_primary": {
+    "hv_all": 0.6379457295262588,
+    "hv_plane": 0.5102026636115449,
+    "best_primary": 4.87033321127122
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/7-1795041047.0656826",
+  "case": "sp",
+  "n_phases": 18,
+  "fes": [
+   0,
+   20123,
+   40142,
+   60142,
+   80142,
+   100142,
+   120142,
+   140142,
+   160142,
+   180142,
+   200142,
+   220142,
+   240142,
+   260142,
+   280142,
+   300142,
+   320142,
+   340142
+  ],
+  "old": 12,
+  "new_all": 15,
+  "stop_all": null,
+  "new_plane": 15,
+  "stop_plane": null,
+  "new_primary": 15,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.5887073224932236,
+    "hv_plane": 0.5539849803050586,
+    "best_primary": 5.209382293028231
+   },
+   "new_all": {
+    "hv_all": 0.6798046513329119,
+    "hv_plane": 0.664040807062399,
+    "best_primary": 4.587529736328227
+   },
+   "new_plane": {
+    "hv_all": 0.6798046513329119,
+    "hv_plane": 0.664040807062399,
+    "best_primary": 4.587529736328227
+   },
+   "new_primary": {
+    "hv_all": 0.6798046513329119,
+    "hv_plane": 0.664040807062399,
+    "best_primary": 4.587529736328227
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/88-1794890586.4057405",
+  "case": "sp",
+  "n_phases": 10,
+  "fes": [
+   0,
+   20263,
+   40301,
+   60320,
+   80320,
+   100339,
+   120339,
+   140339,
+   160339,
+   180339
+  ],
+  "old": 4,
+  "new_all": 5,
+  "stop_all": null,
+  "new_plane": 5,
+  "stop_plane": null,
+  "new_primary": 9,
+  "stop_primary": null,
+  "quality": {
+   "old": {
+    "hv_all": 0.6059740877202652,
+    "hv_plane": 0.46722189948761994,
+    "best_primary": 5.543168574386849
+   },
+   "new_all": {
+    "hv_all": 0.6336238224321936,
+    "hv_plane": 0.49463604722102933,
+    "best_primary": 5.4643645582946565
+   },
+   "new_plane": {
+    "hv_all": 0.6336238224321936,
+    "hv_plane": 0.49463604722102933,
+    "best_primary": 5.4643645582946565
+   },
+   "new_primary": {
+    "hv_all": 0.6193445743338596,
+    "hv_plane": 0.441038255607251,
+    "best_primary": 5.445100948921391
+   }
+  }
+ },
+ {
+  "run": "/home/win-se-mlcuda01/Desktop/reclone/drl-mdo/GNN-MT/models/rl/sp/rq1a-sp-n20-p5-transformer-rnn/92-1794888335.311084",
+  "case": "sp",
+  "n_phases": 12,
+  "fes": [
+   0,
+   20227,
+   40303,
+   60398,
+   80398,
+   100398,
+   120398,
+   140398,
+   160398,
+   180398,
+   200398,
+   220398
+  ],
+  "old": 6,
+  "new_all": 6,
+  "stop_all": 11,
+  "new_plane": 6,
+  "stop_plane": 11,
+  "new_primary": 6,
+  "stop_primary": 11,
+  "quality": {
+   "old": {
+    "hv_all": 0.6203893594632259,
+    "hv_plane": 0.5466378379471686,
+    "best_primary": 6.08126685910513
+   },
+   "new_all": {
+    "hv_all": 0.6203893594632259,
+    "hv_plane": 0.5466378379471686,
+    "best_primary": 6.08126685910513
+   },
+   "new_plane": {
+    "hv_all": 0.6203893594632259,
+    "hv_plane": 0.5466378379471686,
+    "best_primary": 6.08126685910513
+   },
+   "new_primary": {
+    "hv_all": 0.6203893594632259,
+    "hv_plane": 0.5466378379471686,
+    "best_primary": 6.08126685910513
+   }
+  }
+ }
+]

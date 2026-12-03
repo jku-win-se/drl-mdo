@@ -4,15 +4,14 @@ Run each subexperiment by hand, one case at a time. Evaluate its results, decide
 
 Setup, once: set `CONDA_ENV`, `JAVA_BIN` and `ECLIPSE_PLUGINS` in `.env` (see `.env.example`), then run `server-executables/build.sh`. `server-executables/build/` is self-contained: on a machine without Eclipse, copy it over and skip the build.
 
-Setup, once per case: generate the RQ1 dataset that all RQ1 runs share (sizes span all benchmarks of the case):
+Setup, once: generate the datasets of the current plan (generator v2; see the header of `datasets.sh`):
 
 ```sh
-./generate_dataset.sh --case cra --sizes 16-176 --train 20,40,60 --val 10 --test 10 --seed 1 --out models/generated/cra/rq1/seed-1
-./generate_dataset.sh --case slb --sizes 9-110  --train 20,40,60 --val 10 --test 10 --seed 1 --out models/generated/slb/rq1/seed-1
-./generate_dataset.sh --case sp  --sizes 37-136 --train 20,40,60 --val 10 --test 10 --seed 1 --out models/generated/sp/rq1/seed-1
+experiments/datasets.sh        # rq1: models/generated/<case>/rq1/v2-seed-1 (train-20/40/60, val 10, test 10)
+                               # rq2: models/generated/<case>/rq2/<instance>/train-1000 for every benchmark
 ```
 
-No generated model equals a benchmark or another generated model, so the splits are disjoint. A folder that already holds a dataset is skipped, so move an older `seed-1` away first. RQ3 generates its datasets itself, one per seed, just before training it.
+The RQ1 sizes and properties are drawn from 0.95 × the smallest to 1.05 × the largest benchmark value (`ranges.json` in each dataset); the RQ2 models lie within 5% of one benchmark's size and properties. No generated model equals a benchmark or another generated model, so the splits are disjoint. A folder that already holds a dataset is skipped. The older RQ1 scripts below (rq1a_encoder.sh to rq1f) still point at the datasets of the earlier generator (`rq1/12`, `rq1/seed-1`). RQ3 generates its datasets itself, one per seed, just before training it.
 
 **How runs work**
 
@@ -34,12 +33,28 @@ Each run folder `$R/<experiment>/<seed>-<ts>/` holds:
 | File | Holds |
 | --- | --- |
 | `best_model.pth` | Policy with the best training return |
+| `final_model.pth` | Policy after the last update |
+| `ac_fe<N>.pth` | With `--checkpoint-fes`: the policy once training reached N FEs |
 | `ac_<iter>-<fe>-<metric>.pth` | Checkpoints at improvements, or at every tick with `--keep-checkpoints all` |
 | `checkpoints.csv` | Per tick (one pass over the training set): iteration, FE, stored file, training metric, mean and std of raw return in the window, `is_best`. These describe the moving policy on training models |
 | `final_eval/test/<model>/nn-solutions.txt` | FE line, then the archive of the batch of 100 |
 | `train_log.jsonl` | Per iteration: training metrics, invalid-action share |
 | `run_args.json` | Arguments, dataset paths, commit, hardware |
 | `runtimes.json` | Training and mask seconds, FEs to convergence; per model, the batch's seconds and FEs. Written last, so it marks the seed complete |
+
+## RQ1a pilot: training budget of range policies (5 seeds per case, 1M FE)
+
+First stage of the RQ1a rerun on the v2 dataset: one encoder per case (CRA and SP GATv2, SLB SAGE), 5 seeds, 1M FEs, no early stopping, a checkpoint every 100k FEs. Validation (every 20k FEs, solutions saved) is only a diagnostic; the test set runs the final policy after the last update.
+
+```sh
+experiments/datasets.sh rq1
+SMOKE=1 experiments/rq1a_pilot.sh cra   # optional: 1 seed, 10k FEs, to check a new machine
+experiments/rq1a_pilot.sh               # cra, sp, slb, one after another
+```
+
+**Produces:** `$R/rq1a-pilot-$c-n20-<encoder>/<seed>-<ts>/` with `train_log.jsonl`, `eval_solutions/`, `ac_fe100000.pth` … `ac_fe1000000.pth`, `final_model.pth`, `final_eval/test/` and `runtimes.json`.
+
+**Decide:** whether the final policy is within noise of the best validation phase, and the fixed FE budget for the later runs (see the header of `rq1a_pilot.sh`).
 
 ## RQ1a: encoder
 
@@ -194,6 +209,25 @@ python $A/runtimes.py    --runs $R/rq2-<instance> --out $O
 
 Pending until baselines exist: comparison against them, convergence budget, runtime break-even.
 
+## RQ2 pilot: training budget of matched policies (1 seed per case, 1M FE)
+
+The new RQ2 trains one matched policy per benchmark instance, on 1,000 generated models that resemble it (`generate_dataset.sh --match`), and samples it on that instance. The pilot decides whether those runs train 500k or 1M FEs. It trains one seed on the largest benchmark of each case, for 1M FEs, with a checkpoint every 100k FEs:
+
+```sh
+SMOKE=1 experiments/rq2_pilot.sh cra   # optional: 10k FEs, to check a new machine
+experiments/rq2_pilot.sh               # cra, sp, slb, one after another
+```
+
+**Produces:** `models/generated/$c/rq2/<instance>/train-1000/`, and `$R/rq2pilot-$c-<instance>/<seed>-<ts>/` with `ac_fe100000.pth` … `ac_fe1000000.pth`, `final_model.pth` and `train_log.jsonl`.
+
+**Analyze** the raw episode improvement of each objective (CRA Cohesion and Coupling, SP CustomerImportanceDev and SprintEffortDev, SLB "Standard Deviation"):
+
+```sh
+python $A/train_reward_over_fes.py --runs $R/rq2pilot-$c-* --metric episode_improvement_raw/Cohesion --smooth 10 --out evaluation/results/rq2-pilot/$c
+```
+
+**Decide:** curves flat by 500k FEs, so all RQ2 runs train 500k FEs; otherwise 1M. See the header of `rq2_pilot.sh`.
+
 ## RQ3: generalization (30 seeds, a new dataset per seed)
 
 | Dataset | CRA features | SLB stacks | SP items | Benchmarks in range |
@@ -232,7 +266,8 @@ one deviation for the other (SP), where NSGA-II's HV comes from? Background and 
 [multi-objective-reward.md](../multi-objective-reward.md).
 
 A **reward setting** replaces the server reward by per-objective improvements, each divided by the running
-std of its discounted return (per model, frozen after `rew_norm_freeze_after` steps per model), then
+std of its discounted return (per model, updated throughout training unless `rew_norm_freeze_after` is
+set to a step count per model), then
 scalarized. It is set through `--hyperparams`:
 
 ```sh
@@ -256,7 +291,8 @@ experiments/mo_reward.sh cra tcheby     # the three weightings with Tchebycheff
 ```
 
 One seed and 100k FEs per setting by default (`[RUNS] [FES]` as third and fourth argument); every
-setting freezes its scales after `FREEZE=10000` steps. **Produces:**
+setting keeps updating its scales (`FREEZE=-1`; `FREEZE=<steps>` freezes them and appends
+`-freeze<steps>` to the experiment names). **Produces:**
 `server-executables/output/nn_logs/<case>/mo-<case>-<instance>-<setting>/<seed>-<ts>/running-solutions.txt`,
 the archive of all feasible states visited.
 

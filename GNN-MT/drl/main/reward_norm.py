@@ -214,13 +214,14 @@ class ObjectiveReward:
     improvement of objective k (reference: the episode's start state), plus ``tcheby_rho`` times the
     weighted sum. With a constraint, its improvement (the decrease of the violation) is one more scaled
     component, added with ``constraint_weight`` outside the weights. Nothing is gated on feasibility,
-    as in the server's potential reward, and a missing (NaN) value counts as 0.
+    as in the server's potential reward, and a missing (NaN) value counts as 0. ``pooled_scale`` keeps
+    one scale per component for all models instead, for datasets whose models share their scales.
     """
 
     def __init__(
         self, num_envs, num_models, gamma, reward_clip, objective_names, reward_objectives,
         reward_weights=(), freeze_after=-1, scalarization="sum", tcheby_rho=0.05,
-        constraint_weight=1.0, has_constraint=False, model_names=None,
+        constraint_weight=1.0, has_constraint=False, model_names=None, pooled_scale=False,
     ):
         if scalarization not in ("sum", "tcheby"):
             raise ValueError(f"Unsupported reward_scalarization {scalarization!r}; use sum or tcheby")
@@ -235,6 +236,7 @@ class ObjectiveReward:
         self.tcheby_rho = float(tcheby_rho)
         self.constraint_weight = float(constraint_weight)
         self.has_constraint = bool(has_constraint)
+        self.pooled_scale = bool(pooled_scale)
         self.model_names = list(model_names) if model_names else [str(m) for m in range(num_models)]
         self.num_objectives = len(self.indices)
         self.component_names = [self.objective_names[i] for i in self.indices]
@@ -333,8 +335,9 @@ class ObjectiveReward:
             ret = np.array([self.returns[env_i, c]], dtype=np.float64)
             if update_stats:
                 self.pooled[c].update(ret)
-                self.normalizers[model][c].update(ret)
-            source = self.normalizers[model][c] if self.warmed_up[model] else self.pooled[c]
+                if not self.pooled_scale:
+                    self.normalizers[model][c].update(ret)
+            source = self.pooled[c] if self._on_pooled(model) else self.normalizers[model][c]
             variance = float(np.asarray(source.var, dtype=np.float64).reshape(-1)[0])
             scaled[c] = float(delta) / math.sqrt(variance + REWARD_NORM_EPS)
         return scaled
@@ -400,15 +403,18 @@ class ObjectiveReward:
         self.feasibility.end(env_i)
         self._clear_episode(env_i)
 
+    def _on_pooled(self, model):
+        return self.pooled_scale or not self.warmed_up[model]
+
     def scales(self, model):
         """The current scale (std) of each component on ``model``."""
-        sources = self.normalizers[model] if self.warmed_up[model] else self.pooled
+        sources = self.pooled if self._on_pooled(model) else self.normalizers[model]
         return [math.sqrt(float(np.asarray(s.var).reshape(-1)[0]) + REWARD_NORM_EPS) for s in sources]
 
     def take_stats(self):
         """Stats since the last call."""
         stats = {
-            "models_on_pooled_scale": int((~self.warmed_up).sum()),
+            "models_on_pooled_scale": len(self.model_names) if self.pooled_scale else int((~self.warmed_up).sum()),
             "clipped_reward_share": self._clipped / max(self._scaled, 1),
         }
         if self._scaled:

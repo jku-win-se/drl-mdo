@@ -1,0 +1,34 @@
+entry,kind,runs,view,hv_mean,hv_std,hv_median
+server,drl,1,all objectives,0.5456288848661116,0.0,0.5456288848661116
+sum-Cohesion0.1-Coupling0.9,drl,1,all objectives,0.549987181519518,0.0,0.549987181519518
+sum-Cohesion0.5-Coupling0.5,drl,1,all objectives,0.5924493115422249,0.0,0.5924493115422249
+sum-Cohesion0.9-Coupling0.1,drl,1,all objectives,0.4389794318839316,0.0,0.4389794318839316
+sum-Cohesion1,drl,1,all objectives,0.36355198811029565,0.0,0.36355198811029565
+sum-Coupling1,drl,1,all objectives,0.5588128206358642,0.0,0.5588128206358642
+tcheby-Cohesion0.1-Coupling0.9,drl,1,all objectives,0.5883588869308038,0.0,0.5883588869308038
+tcheby-Cohesion0.5-Coupling0.5,drl,1,all objectives,0.44135564184130127,0.0,0.44135564184130127
+tcheby-Cohesion0.9-Coupling0.1,drl,1,all objectives,0.43003268403640993,0.0,0.43003268403640993
+merged: all settings,merged,1,all objectives,0.7333219773831953,0.0,0.7333219773831953
+merged: without server reward,merged,1,all objectives,0.7325798540055243,0.0,0.7325798540055243
+server,drl,1,trade-off plane,0.5564811987494143,0.0,0.5564811987494143
+sum-Cohesion0.1-Coupling0.9,drl,1,trade-off plane,0.5589378372319206,0.0,0.5589378372319206
+sum-Cohesion0.5-Coupling0.5,drl,1,trade-off plane,0.6390001466487745,0.0,0.6390001466487745
+sum-Cohesion0.9-Coupling0.1,drl,1,trade-off plane,0.435529246407415,0.0,0.435529246407415
+sum-Cohesion1,drl,1,trade-off plane,0.2986311516580063,0.0,0.2986311516580063
+sum-Coupling1,drl,1,trade-off plane,0.5483254465629934,0.0,0.5483254465629934
+tcheby-Cohesion0.1-Coupling0.9,drl,1,trade-off plane,0.6195066884960594,0.0,0.6195066884960594
+tcheby-Cohesion0.5-Coupling0.5,drl,1,trade-off plane,0.41261486479603504,0.0,0.41261486479603504
+tcheby-Cohesion0.9-Coupling0.1,drl,1,trade-off plane,0.3358454959231296,0.0,0.3358454959231296
+merged: all settings,merged,1,trade-off plane,0.7537426235417729,0.0,0.7537426235417729
+merged: without server reward,merged,1,trade-off plane,0.7511184645833667,0.0,0.7511184645833667
+server,drl,1,CRA-Index view,1.0681582847783633,0.0,1.0681582847783633
+sum-Cohesion0.1-Coupling0.9,drl,1,CRA-Index view,1.081716673447992,0.0,1.081716673447992
+sum-Cohesion0.5-Coupling0.5,drl,1,CRA-Index view,1.0743251699430236,0.0,1.0743251699430236
+sum-Cohesion0.9-Coupling0.1,drl,1,CRA-Index view,0.5221896320704168,0.0,0.5221896320704168
+sum-Cohesion1,drl,1,CRA-Index view,0.4270000097304272,0.0,0.4270000097304272
+sum-Coupling1,drl,1,CRA-Index view,1.0798022269549856,0.0,1.0798022269549856
+tcheby-Cohesion0.1-Coupling0.9,drl,1,CRA-Index view,0.8941234579716826,0.0,0.8941234579716826
+tcheby-Cohesion0.5-Coupling0.5,drl,1,CRA-Index view,0.5768446914629428,0.0,0.5768446914629428
+tcheby-Cohesion0.9-Coupling0.1,drl,1,CRA-Index view,0.46577377745679394,0.0,0.46577377745679394
+merged: all settings,merged,1,CRA-Index view,1.087058158613797,0.0,1.087058158613797
+merged: without server reward,merged,1,CRA-Index view,1.0870217699057876,0.0,1.0870217699057876

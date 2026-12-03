@@ -75,7 +75,9 @@ class Hyperparams:
     # Reward normalization and time feature
     normalize_rewards: bool = True
     reward_clip: float = 10.0
-    rew_norm_freeze_after: int = -1  # steps per model; with many models per env, each model gets few
+    # Steps per model after which the reward scales stop updating; -1 (default): never, the scales keep
+    # tracking the policy (VecNormalize during training). With many models per env, each model gets few.
+    rew_norm_freeze_after: int = -1
     # Reward setting: train on per-objective improvements instead of the server reward. Comma lists,
     # e.g. reward_objectives=Cohesion,Coupling reward_weights=0.9,0.1 (no weights: equal). Empty: off.
     # Names match the server's objective names without spaces and case. Always normalized per objective;
@@ -85,6 +87,10 @@ class Hyperparams:
     reward_scalarization: str = "sum"  # sum | tcheby
     reward_tcheby_rho: float = 0.05
     reward_constraint_weight: float = 1.0
+    # Whose statistics scale each objective: model (default) keeps one scale per model and objective, the
+    # pooled one only until the model's first episode ends; pooled keeps one scale per objective for all
+    # models, for datasets whose models share their scales (matched datasets).
+    reward_scale: str = "model"
     time_feature: bool = True
     time_scale: Optional[float] = None
 
@@ -143,6 +149,9 @@ class Hyperparams:
         self._check_choice("reward_scalarization", ("sum", "tcheby"))
         self.reward_tcheby_rho = float(self.reward_tcheby_rho)
         self.reward_constraint_weight = float(self.reward_constraint_weight)
+        self._check_choice("reward_scale", ("model", "pooled"))
+        if self.reward_scale == "pooled" and not self.reward_objectives:
+            raise ValueError("reward_scale=pooled needs reward_objectives")
         if self.reward_weights and not self.reward_objectives:
             raise ValueError("reward_weights needs reward_objectives")
         if self.reward_objectives:

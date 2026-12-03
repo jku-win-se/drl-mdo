@@ -256,6 +256,32 @@ class ObjectiveRewardTests(unittest.TestCase):
                         server.end_of_episode(model), setting.end_of_episode(model)
                         server.reset_return(env_i), setting.reset_return(env_i)
 
+    def test_pooled_scale_is_shared_by_all_models(self):
+        # Two models whose Coupling moves on scales 1 and 10: per-model scales differ by about 10x,
+        # the pooled scale is one value for both, and the default path is untouched by the option.
+        runs = {}
+        for pooled in (False, True):
+            rng = np.random.default_rng(2)
+            reward = self.make(["Coupling"], num_envs=2, num_models=2, pooled_scale=pooled)
+            state = [np.array([0.0, 100.0, 0.0]), np.array([0.0, 100.0, 0.0])]
+            rewards = []
+            for episode in range(20):
+                for t in range(30):
+                    for env_i in (0, 1):
+                        state[env_i] = state[env_i] + np.array([0.0, rng.normal(0, 1.0 + 9.0 * env_i), 1.0])
+                        rewards.append(reward.normalize(env_i, env_i, 0.0, step_info(state[env_i], model=env_i)))
+                for env_i in (0, 1):
+                    reward.end_of_episode(env_i)
+                    reward.reset_return(env_i)
+            runs[pooled] = (reward, rewards)
+        per_model, pooled = runs[False][0], runs[True][0]
+        self.assertGreater(per_model.scales(1)[0] / per_model.scales(0)[0], 5.0)
+        self.assertEqual(pooled.scales(0), pooled.scales(1))
+        self.assertEqual(pooled.take_stats()["models_on_pooled_scale"], 2)
+        self.assertEqual(per_model.take_stats()["models_on_pooled_scale"], 0)
+        # The first episode of each model ran on the pooled scale in both, so the rewards agree until then.
+        self.assertEqual(runs[False][1][:60], runs[True][1][:60])
+
     def test_server_reward_path_logs_feasibility_without_changing_rewards(self):
         norm = RewardNormalizer(1, 1, gamma=0.99, reward_clip=10.0)
         plain = RewardNormalizer(1, 1, gamma=0.99, reward_clip=10.0)
@@ -502,6 +528,15 @@ class HyperparamsTests(unittest.TestCase):
         for key in ("encoder", "value_head", "node_decoder", "graph_encoder"):
             with self.assertRaisesRegex(ValueError, key):
                 Hyperparams.from_dict({key: "nope"})
+
+    def test_pooled_reward_scale_needs_a_reward_setting(self):
+        self.assertEqual(Hyperparams.from_dict({}).reward_scale, "model")
+        hp = Hyperparams.from_dict({"reward_objectives": "Cohesion,Coupling", "reward_scale": "pooled"})
+        self.assertEqual(hp.reward_scale, "pooled")
+        with self.assertRaisesRegex(ValueError, "reward_scale"):
+            Hyperparams.from_dict({"reward_scale": "pooled"})
+        with self.assertRaisesRegex(ValueError, "reward_scale"):
+            Hyperparams.from_dict({"reward_objectives": "Cohesion", "reward_scale": "nope"})
 
     def test_every_key_in_the_experiment_scripts_is_known(self):
         root = os.path.join(os.path.dirname(__file__), "..", "..")
