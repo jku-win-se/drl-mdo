@@ -21,7 +21,7 @@
 # models/generated/<case>/rq2/<instance>/train-1000. The 20 envs cycle through them. Generation is
 # deterministic, but to train on identical models on two machines, copy the folder rather than
 # regenerating it.
-# Training: RQ1a's hyperparameters and encoders (CRA and SP gatv2, SLB sage). The reward setting
+# Training: the RQ1a pilot's settings (GATv2 for all cases, 8 heads of 16, hidden_dim=128). The reward setting
 # weights the objectives equally (CRA Cohesion and Coupling; SP the two deviations, plus the
 # constraint term at weight 1; SLB StandardDeviation alone), with one reward scale per objective for
 # all models (reward_scale=pooled). No validation set, no early stopping (es_patience=0), no test set.
@@ -43,16 +43,16 @@ if [[ -n $SMOKE ]]; then FES=10000; CHECKPOINT_FES=5000; NAME=rq2pilot-smoke; fi
 TRAIN=1000
 DATA_SEED=1
 
-HP="hidden_dim=64 n_steps=100 mini_batch_size=256 n_updates_per_iteration=4 lr=3e-4 clip=0.2 entropy_coef=0.01 \
+HP="hidden_dim=128 graph_encoder=gatv2 encoder_heads=8 n_steps=100 mini_batch_size=256 n_updates_per_iteration=4 lr=3e-4 clip=0.2 entropy_coef=0.01 \
 gamma=0.99 gae_lambda=0.95 value_head=gaussian normalize_rewards=True time_feature=False target_kl=0 \
 node_decoder=rnn reward_scale=pooled es_patience=0"
 
 for c in "${CASES[@]}"; do
   case $c in
-    cra) instance=CRA_160; ENC=gatv2; REWARD="reward_objectives=Cohesion,Coupling reward_weights=0.5,0.5" ;;
-    sp) instance=sprint-planning-model-10-stakeholders-254-items; ENC=gatv2
+    cra) instance=CRA_160; REWARD="reward_objectives=Cohesion,Coupling reward_weights=0.5,0.5" ;;
+    sp) instance=sprint-planning-model-10-stakeholders-254-items
       REWARD="reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=1" ;;
-    slb) instance=model_hundred_stacks; ENC=sage; REWARD="reward_objectives=StandardDeviation" ;;
+    slb) instance=model_hundred_stacks; REWARD="reward_objectives=StandardDeviation" ;;
     *) echo "unknown case '$c'" >&2; exit 1 ;;
   esac
   D="models/generated/$c/rq2/$instance"
@@ -63,5 +63,5 @@ for c in "${CASES[@]}"; do
   }
   ./train_agent.sh --case "$c" --run 1 --fes "$FES" --n-envs 20 --env-assignment cycle --partial_trajectories \
     --train-path "$D/train-$TRAIN" --checkpoint-fes "$CHECKPOINT_FES" \
-    --experiment-name "$NAME-$c-$instance" --hyperparams "$HP graph_encoder=$ENC $REWARD"
+    --experiment-name "$NAME-$c-$instance" --hyperparams "$HP $REWARD"
 done

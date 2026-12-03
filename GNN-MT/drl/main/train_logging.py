@@ -5,6 +5,7 @@ import json
 import logging
 import math
 import os
+import platform
 import time
 from pathlib import Path
 
@@ -14,6 +15,22 @@ import wandb
 from torch.utils.tensorboard import SummaryWriter
 
 from drl.env.env_util import pop_mask_seconds
+
+
+def hardware():
+    """The machine a run's wall times come from: host, CPU model and cores, GPU."""
+    cpu = platform.processor() or platform.machine()
+    try:
+        with open("/proc/cpuinfo") as f:
+            cpu = next(line.split(":", 1)[1].strip() for line in f if line.startswith("model name"))
+    except (OSError, StopIteration):
+        pass
+    return {
+        "host": platform.node(),
+        "cpu": cpu,
+        "cpu_cores": os.cpu_count(),
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+    }
 from drl.utils.episode_stats import metric_name
 
 f_logger = logging.getLogger(__name__)
@@ -214,6 +231,7 @@ class TrainLogger:
             "iterations": iterations,
             "fes": fes,
             "final_eval": final_eval,
+            "hardware": hardware(),
         }
         path = os.path.join(self.args.model_path, "runtimes.json")
         with open(path + ".tmp", "w") as f:
