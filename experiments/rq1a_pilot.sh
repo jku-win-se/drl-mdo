@@ -6,7 +6,7 @@
 #   SMOKE=1 trains 1 seed for 10k FEs (checkpoint every 5k) as rq1a-pilot-smoke-<case>, to check a
 #   new machine in minutes; delete those run folders afterwards.
 #
-# No validation set. The test set (10 models) runs the final policy (final_model.pth) right after the
+# No validation set. The test set (20 models) runs the final policy (final_model.pth) right after the
 # last update, sampled. The FE budget for the later runs is read off the training curves
 # (train_log.jsonl) and, if needed, by sampling the ac_fe<N>.pth checkpoints on the test set.
 # Reward: the objectives weighted equally (CRA Cohesion and Coupling; SP the two deviations, plus the
