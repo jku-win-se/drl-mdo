@@ -7,7 +7,7 @@ Setup, once: set `CONDA_ENV`, `JAVA_BIN` and `ECLIPSE_PLUGINS` in `.env` (see `.
 Setup, once: generate the datasets of the current plan (generator v2; see the header of `datasets.sh`):
 
 ```sh
-experiments/datasets.sh        # rq1: models/generated/<case>/rq1/v2-seed-1 (train-20/40/80, test 20, no validation set)
+experiments/datasets.sh        # rq1: models/generated/<case>/rq1/v2-seed-1 (train-20/40/80/1000, test 20, no validation set)
                                # rq2: models/generated/<case>/rq2/<instance>/train-1000 for every benchmark
 ```
 
