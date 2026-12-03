@@ -44,7 +44,7 @@ Each run folder `$R/<experiment>/<seed>-<ts>/` holds:
 
 ## RQ1a pilot: training budget of range policies (5 seeds per case, 1M FE)
 
-First stage of the RQ1a rerun on the v2 dataset: one encoder per case (CRA and SP GATv2, SLB SAGE), 5 seeds, 1M FEs, no early stopping, a checkpoint every 100k FEs, no validation set. The test set runs the final policy after the last update.
+First stage of the RQ1a rerun on the v2 dataset: GATv2 for all cases with 8 attention heads of 16 dimensions (hidden_dim=128), 5 seeds, 1M FEs, no early stopping, a checkpoint every 100k FEs, no validation set. The test set runs the final policy after the last update.
 
 ```sh
 experiments/datasets.sh rq1
@@ -52,7 +52,7 @@ SMOKE=1 experiments/rq1a_pilot.sh cra   # optional: 1 seed, 10k FEs, to check a 
 experiments/rq1a_pilot.sh               # cra, sp, slb, one after another
 ```
 
-**Produces:** `$R/rq1a-pilot-$c-n20-<encoder>/<seed>-<ts>/` with `train_log.jsonl`, `ac_fe100000.pth` … `ac_fe1000000.pth`, `final_model.pth`, `final_eval/test/` and `runtimes.json`.
+**Produces:** `$R/rq1a-pilot-$c-n20-gatv2-h8x16/<seed>-<ts>/` with `train_log.jsonl`, `ac_fe100000.pth` … `ac_fe1000000.pth`, `final_model.pth`, `final_eval/test/` and `runtimes.json`.
 
 **Decide:** the fixed FE budget for the later runs, from the training curves and, if needed, the checkpoints sampled on the test set (see the header of `rq1a_pilot.sh`).
 
