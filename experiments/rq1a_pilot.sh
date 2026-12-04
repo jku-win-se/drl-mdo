@@ -9,8 +9,9 @@
 # No validation set. The test set (20 models) runs the final policy (final_model.pth) right after the
 # last update, sampled. The FE budget for the later runs is read off the training curves
 # (train_log.jsonl) and, if needed, by sampling the ac_fe<N>.pth checkpoints on the test set.
-# Reward: the objectives weighted equally (CRA Cohesion and Coupling; SP the two deviations, plus the
-# constraint term at weight 1; SLB StandardDeviation), each scaled per model (reward_scale=model).
+# Reward: the objectives weighted equally (CRA Cohesion and Coupling; SP the two deviations, without a
+# constraint term: the server masks moves until all items are assigned, so plans end feasible;
+# SLB StandardDeviation), each scaled per model (reward_scale=model).
 #
 # Needs the v2 RQ1 datasets (experiments/datasets.sh rq1), .env, the conda environment and a built
 # server. Port 8000 must be free.
@@ -34,7 +35,7 @@ node_decoder=rnn reward_scale=model es_patience=0"
 for c in "${CASES[@]}"; do
   case $c in
     cra) REWARD="reward_objectives=Cohesion,Coupling reward_weights=0.5,0.5" ;;
-    sp) REWARD="reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=1" ;;
+    sp) REWARD="reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=0" ;;
     slb) REWARD="reward_objectives=StandardDeviation" ;;
     *) echo "unknown case '$c'" >&2; exit 1 ;;
   esac

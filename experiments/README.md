@@ -273,7 +273,7 @@ scalarized. It is set through `--hyperparams`:
 ```sh
 reward_objectives=Cohesion,Coupling reward_weights=0.9,0.1   # weights are normalized to sum 1
 reward_scalarization=sum                                      # or tcheby: increase of min_k G_k/w_k + rho * weighted sum
-reward_tcheby_rho=0.05 reward_constraint_weight=1             # SP: the constraint is one more scaled component, outside the weights
+reward_tcheby_rho=0.05 reward_constraint_weight=0             # SP: weight of the constraint component, outside the weights (0: the masking keeps plans feasible)
 ```
 
 Names are the server's objective names, compared without spaces and case (`StandardDeviation` for SLB);

@@ -22,9 +22,9 @@
 # deterministic, but to train on identical models on two machines, copy the folder rather than
 # regenerating it.
 # Training: the RQ1a pilot's settings (GATv2 for all cases, 8 heads of 16, hidden_dim=128). The reward setting
-# weights the objectives equally (CRA Cohesion and Coupling; SP the two deviations, plus the
-# constraint term at weight 1; SLB StandardDeviation alone), with one reward scale per objective for
-# all models (reward_scale=pooled). No validation set, no early stopping (es_patience=0), no test set.
+# weights the objectives equally (CRA Cohesion and Coupling; SP the two deviations, without a
+# constraint term: the server masks moves until all items are assigned, so plans end feasible;
+# SLB StandardDeviation alone), with one reward scale per objective for all models (reward_scale=pooled). No validation set, no early stopping (es_patience=0), no test set.
 #
 # Machine: needs .env, the conda environment, and a server built with server-executables/build.sh
 # from a MOMoT2 checkout ($MOMOT_ROOT) whose ModelGenerator.java has --match (the in-repo copy is
@@ -51,7 +51,7 @@ for c in "${CASES[@]}"; do
   case $c in
     cra) instance=CRA_160; REWARD="reward_objectives=Cohesion,Coupling reward_weights=0.5,0.5" ;;
     sp) instance=sprint-planning-model-6-stakeholders-124-items
-      REWARD="reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=1" ;;
+      REWARD="reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=0" ;;
     slb) instance=model_hundred_stacks; REWARD="reward_objectives=StandardDeviation" ;;
     *) echo "unknown case '$c'" >&2; exit 1 ;;
   esac
