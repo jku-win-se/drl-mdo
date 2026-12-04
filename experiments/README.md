@@ -56,6 +56,23 @@ experiments/rq1a_pilot.sh               # cra, sp, slb, one after another
 
 **Decide:** the fixed FE budget for the later runs, from the training curves and, if needed, the checkpoints sampled on the test set (see the header of `rq1a_pilot.sh`).
 
+## Pilot checkpoints: test HV (RQ1a) and HV against NSGA-II (RQ2) per 100k FEs
+
+Samples every checkpoint of both pilots: RQ1a's on the test set (one batch of 20 episodes per test model), RQ2's on its benchmark instance until the EA budget B, with 3 sampling seeds. Resumes where it stopped.
+
+```sh
+SMOKE=1 CASES=cra experiments/pilot_checkpoints.sh   # optional: one checkpoint, a few minutes
+experiments/pilot_checkpoints.sh                     # rq1a, then rq2; or name one part
+python evaluation/scripts/pilot_checkpoints.py       # needs the NSGA-II runs for rq2, see below
+```
+
+**Produces:** `<run>/sampling_curve/ckpt-eval/test-fe<k>/` and `.../bench-fe<k>-s<seed>/`. For the RQ2 comparison, copy the NSGA-II runs of the three instances to `evaluation/results/ea/<instance>/<group>/<config>/run_<n>.csv` (`--ea-include` picks the config if several match).
+
+**Gives:** `evaluation/results/pilots/`:
+- `rq1a_checkpoints.{md,csv,pdf}`: test HV over training FEs, IQM with a 95% stratified bootstrap CI, and the suggested budget, i.e. the first checkpoint within the CI of the last one.
+- `rq2_checkpoints.{md,csv}`, `rq2_<case>.pdf`: HV at B per checkpoint against NSGA-II, plus S* and break-even per checkpoint.
+- `rq2_<case>_tradeoff.pdf`: per checkpoint, the front in the trade-off plane against NSGA-II's.
+
 ## RQ1a: encoder
 
 ```sh
