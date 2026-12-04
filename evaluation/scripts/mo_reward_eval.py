@@ -36,7 +36,7 @@ import analysis_common as common  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-INSTANCES = {"cra": "CRA_80", "sp": "sprint-planning-model-5-stakeholders-119-items"}
+INSTANCES = {"cra": "CRA_80", "sp": "sprint-planning-model-5-stakeholders-95-items"}
 # Trade-off plane per case: (label, function of the stored minimized points) for x and y.
 PLANE = {
     "cra": (("Cohesion (higher is better)", lambda p: -p[:, 0]), ("Coupling (lower is better)", lambda p: p[:, 1])),
@@ -239,7 +239,7 @@ def plot_tradeoff(drl, ea, case, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--case", required=True, choices=sorted(INSTANCES))
-    parser.add_argument("--instance", help="default: CRA_80 or the 5-stakeholder 119-item SP model")
+    parser.add_argument("--instance", help="default: CRA_80 or the 5-stakeholder 95-item SP model")
     parser.add_argument("--prefix", default="mo",
                         help="experiment name prefix (default mo); several, comma-separated, name the "
                              "settings <prefix>/<setting>")

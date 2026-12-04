@@ -286,7 +286,7 @@ gap), `reward_component_std/<component>` (comparable once balanced) and, with co
 
 ```sh
 experiments/mo_reward.sh cra            # CRA_80: server reward, Cohesion, Coupling, sum 0.9/0.1, 0.5/0.5, 0.1/0.9
-experiments/mo_reward.sh sp             # SP 5 stakeholders / 119 items, same grid
+experiments/mo_reward.sh sp             # SP 5 stakeholders / 95 items, same grid
 experiments/mo_reward.sh cra tcheby     # the three weightings with Tchebycheff
 ```
 

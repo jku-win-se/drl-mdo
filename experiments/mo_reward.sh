@@ -40,7 +40,7 @@ set -e
 
 case $c in
   cra) ENC=gatv2; instance=CRA_80; A=Cohesion; B=Coupling ;;
-  sp) ENC=gatv2; instance=sprint-planning-model-5-stakeholders-119-items; A=CustomerImportanceDev; B=SprintEffortDev ;;
+  sp) ENC=gatv2; instance=sprint-planning-model-5-stakeholders-95-items; A=CustomerImportanceDev; B=SprintEffortDev ;;
   *) echo "unknown case '$c'" >&2; exit 1 ;;
 esac
 case $SCAL in

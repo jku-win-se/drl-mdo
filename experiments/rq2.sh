@@ -82,7 +82,7 @@ for m in models/benchmark/"$c"/*.xmi; do
     CRA_160) FES= ;;
     sprint-planning-model-4-stakeholders-42-items) FES= ;;
     sprint-planning-model-5-stakeholders-64-items) FES= ;;
-    sprint-planning-model-5-stakeholders-119-items) FES= ;;
+    sprint-planning-model-5-stakeholders-95-items) FES= ;;
     sprint-planning-model-6-stakeholders-124-items) FES= ;;
   esac
   if [[ -z "$FES" ]]; then

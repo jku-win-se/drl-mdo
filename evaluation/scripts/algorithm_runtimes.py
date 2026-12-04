@@ -135,8 +135,8 @@ if __name__ == "__main__":
         MODELS_PATH + "sp/sprint-planning-model-4-stakeholders-42-items/solutions/conv",
         MODELS_PATH + "sp/sprint-planning-model-5-stakeholders-64-items/solutions/10",
         MODELS_PATH + "sp/sprint-planning-model-5-stakeholders-64-items/solutions/conv",
-        MODELS_PATH + "sp/sprint-planning-model-5-stakeholders-119-items/solutions/10",
-        MODELS_PATH + "sp/sprint-planning-model-5-stakeholders-119-items/solutions/conv",
+        MODELS_PATH + "sp/sprint-planning-model-5-stakeholders-95-items/solutions/10",
+        MODELS_PATH + "sp/sprint-planning-model-5-stakeholders-95-items/solutions/conv",
         MODELS_PATH + "sp/sprint-planning-model-6-stakeholders-124-items/solutions/10",
         MODELS_PATH + "sp/sprint-planning-model-6-stakeholders-124-items/solutions/conv",
     ]

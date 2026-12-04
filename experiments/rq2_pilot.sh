@@ -1,6 +1,6 @@
 #!/bin/bash
 # RQ2 pilot: how long must a matched policy train, 500k or 1M FEs? One seed per case on its largest
-# benchmark instance (CRA_160, SP with 254 items, SLB with 100 stacks), which sees the fewest episodes
+# benchmark instance (CRA_160, SP with 124 items, SLB with 100 stacks), which sees the fewest episodes
 # per FE and so learns slowest per FE. Each trains for 1M FEs on its matched dataset, with a checkpoint
 # every 100k FEs.
 # Usage: experiments/rq2_pilot.sh [cra|sp|slb]...   (default: cra sp slb, one after another)
@@ -50,7 +50,7 @@ node_decoder=rnn reward_scale=pooled es_patience=0"
 for c in "${CASES[@]}"; do
   case $c in
     cra) instance=CRA_160; REWARD="reward_objectives=Cohesion,Coupling reward_weights=0.5,0.5" ;;
-    sp) instance=sprint-planning-model-10-stakeholders-254-items
+    sp) instance=sprint-planning-model-6-stakeholders-124-items
       REWARD="reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=1" ;;
     slb) instance=model_hundred_stacks; REWARD="reward_objectives=StandardDeviation" ;;
     *) echo "unknown case '$c'" >&2; exit 1 ;;
