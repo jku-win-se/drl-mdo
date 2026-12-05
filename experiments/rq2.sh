@@ -1,122 +1,61 @@
 #!/bin/bash
-# RQ2: search on single instances. Every env starts from and resets to the same benchmark instance;
-# each run spends that instance's FE budget, the FEs NSGA-II needs to converge there.
-# Usage: experiments/rq2.sh <cra|slb|sp> [RUNS] [MODE]
-#   RUNS  seeds per instance (default 5): the first RUNS of the seeds in train_agent.sh. Seeds that
-#         already completed are skipped, so a later run with 10 only adds seeds 6-10.
-#   MODE  how the budget is spent (default scratch):
-#         scratch   train a freshly initialized agent           -> rq2-<case>-<instance>
-#         finetune  train the pretrained policy further         -> rq2ft-<case>-<instance>
-#         sample    sample the pretrained policy, no updates    -> rq2smp-<case>-<instance>
-# Example: for c in slb cra sp; do for m in scratch finetune sample; do experiments/rq2.sh $c 5 $m; done; done
+# RQ2: matched policies. One policy per benchmark instance, trained for 1M FEs on 1,000 generated models
+# within 5% of the instance's size and properties, 10 seeds each, with a checkpoint every 100k FEs.
+# Usage: experiments/rq2.sh
+# Needs the RQ2 datasets, generated once beforehand: experiments/datasets.sh rq2.
+# Sampling on the benchmark instances afterwards: experiments/rq2_sampling.sh.
 #
-# Pretrained policy (finetune, sample): seed i uses best_model.pth of seed i of RQ1a
-# (rq1a-<case>-n20-p5-<encoder>-rnn, best by validation return), so RUNS is at most its 10 seeds.
-# Fine-tuning loads only the weights: the optimizer and the reward normalizer start fresh.
-#
-# Results, each the archive of all non-dominated states visited, with the FE count:
-#   scratch, finetune: after every rollout, in
-#     server-executables/output/nn_logs/<case>/<experiment>/<seed>-<ts>/running-solutions.txt.
-#     Training stops after the first rollout that reaches the budget, so cut the archive at the budget.
-#     No early stopping (es_patience=0), no validation and no final evaluation, which would cost FEs
-#     beyond the budget.
-#   sample: after every batch of one episode per env, in
-#     GNN-MT/models/rl/<case>/rq1a-.../<seed>-<ts>/sampling_curve/rq2smp-<case>-<instance>/<instance>/nn-solutions.txt.
-#     Sampling stops after the first batch that reaches the budget.
-c=${1:?usage: $0 <cra|slb|sp> [RUNS] [scratch|finetune|sample]}
-RUNS=${2:-5}
-MODE=${3:-scratch}
+# Settings of the RQ2 pilot (rq2_pilot.sh): GATv2 with 8 heads of 16 (hidden_dim=128), the 20 envs cycle
+# through the 1,000 models, one reward scale per objective for all models, no validation, no early
+# stopping, no test set. A rerun skips the seeds that finished (runtimes.json).
+# About 95 h on the pilot machine (8-core Xeon, L4); per seed 27-41 min for SLB, 29-108 min for CRA and
+# 38-66 min for SP.
+# Results: GNN-MT/models/rl/<case>/rq2matched-<case>-<instance>/<seed>-<ts>/ with ac_fe100000.pth ...
+# ac_fe1000000.pth, final_model.pth, train_log.jsonl and runtimes.json; logs in server-executables/logs/.
 cd "$(dirname "$0")/.." || exit 1
-set -e
 
-case $c in
-  cra) ENC=gatv2 ;;
-  slb) ENC=sage ;;
-  sp) ENC=gatv2 ;;
-  *) echo "unknown case '$c'" >&2; exit 1 ;;
-esac
-case $MODE in
-  scratch|finetune|sample) ;;
-  *) echo "unknown mode '$MODE'" >&2; exit 1 ;;
-esac
+ARGS=(--runs 10 --fes 1000000 --checkpoint-fes 100000 --n-envs 20 --env-assignment cycle --partial_trajectories)
+HP="hidden_dim=128 graph_encoder=gatv2 encoder_heads=8 n_steps=100 mini_batch_size=256 n_updates_per_iteration=4 lr=3e-4 clip=0.2 entropy_coef=0.01 \
+gamma=0.99 gae_lambda=0.95 value_head=gaussian normalize_rewards=True time_feature=False target_kl=0 \
+node_decoder=rnn reward_scale=pooled es_patience=0"
+CRA="$HP reward_objectives=Cohesion,Coupling reward_weights=0.5,0.5"
+SP="$HP reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=0"
+SLB="$HP reward_objectives=StandardDeviation"
+D=models/generated
+R=GNN-MT/models/rl
 
-# Chosen in rq2_tuning.sh.
-EPOCHS="n_updates_per_iteration=4 target_kl=0"
-NORM="normalize_rewards=True"
+# The pilot trained run 1 (seed 42) on the three largest instances with exactly these settings and
+# datasets. Copied into the experiments, so train_agent.sh skips it (an error here only means no pilot run).
+mkdir -p $R/cra/rq2matched-cra-CRA_160 $R/sp/rq2matched-sp-sprint-planning-model-6-stakeholders-124-items \
+  $R/slb/rq2matched-slb-model_hundred_stacks
+cp -r $R/cra/rq2pilot-cra-CRA_160/42-* $R/cra/rq2matched-cra-CRA_160/
+cp -r $R/sp/rq2pilot-sp-sprint-planning-model-6-stakeholders-124-items/42-* \
+  $R/sp/rq2matched-sp-sprint-planning-model-6-stakeholders-124-items/
+cp -r $R/slb/rq2pilot-slb-model_hundred_stacks/42-* $R/slb/rq2matched-slb-model_hundred_stacks/
 
-# The architecture must match the pretrained RQ1a policy (hidden_dim, value head, time feature, encoder).
-HP="hidden_dim=64 n_steps=100 mini_batch_size=256 lr=3e-4 clip=0.2 entropy_coef=0.01 \
-gamma=0.99 gae_lambda=0.95 value_head=gaussian time_feature=False \
-node_decoder=rnn graph_encoder=$ENC $EPOCHS $NORM \
-es_patience=0"
+./train_agent.sh "${ARGS[@]}" --case cra --train-path $D/cra/rq2/CRA_18/train-1000 \
+  --experiment-name rq2matched-cra-CRA_18 --hyperparams "$CRA"
+./train_agent.sh "${ARGS[@]}" --case cra --train-path $D/cra/rq2/CRA_35/train-1000 \
+  --experiment-name rq2matched-cra-CRA_35 --hyperparams "$CRA"
+./train_agent.sh "${ARGS[@]}" --case cra --train-path $D/cra/rq2/CRA_80/train-1000 \
+  --experiment-name rq2matched-cra-CRA_80 --hyperparams "$CRA"
+./train_agent.sh "${ARGS[@]}" --case cra --train-path $D/cra/rq2/CRA_160/train-1000 \
+  --experiment-name rq2matched-cra-CRA_160 --hyperparams "$CRA"
 
-# The first 10 seeds of train_agent.sh, those of RQ1a.
-SEEDS=(42 17 92 5 88 101 7 66 23 55)
-PRETRAINED="$PWD/GNN-MT/models/rl/$c/rq1a-$c-n20-p5-$ENC-rnn"
-if [[ $MODE != scratch && $RUNS -gt ${#SEEDS[@]} ]]; then
-  echo "RQ1a has ${#SEEDS[@]} pretrained seeds; RUNS=$RUNS is too many for $MODE" >&2
-  exit 1
-fi
+./train_agent.sh "${ARGS[@]}" --case sp --train-path $D/sp/rq2/sprint-planning-model-4-stakeholders-42-items/train-1000 \
+  --experiment-name rq2matched-sp-sprint-planning-model-4-stakeholders-42-items --hyperparams "$SP"
+./train_agent.sh "${ARGS[@]}" --case sp --train-path $D/sp/rq2/sprint-planning-model-5-stakeholders-64-items/train-1000 \
+  --experiment-name rq2matched-sp-sprint-planning-model-5-stakeholders-64-items --hyperparams "$SP"
+./train_agent.sh "${ARGS[@]}" --case sp --train-path $D/sp/rq2/sprint-planning-model-5-stakeholders-95-items/train-1000 \
+  --experiment-name rq2matched-sp-sprint-planning-model-5-stakeholders-95-items --hyperparams "$SP"
+./train_agent.sh "${ARGS[@]}" --case sp --train-path $D/sp/rq2/sprint-planning-model-6-stakeholders-124-items/train-1000 \
+  --experiment-name rq2matched-sp-sprint-planning-model-6-stakeholders-124-items --hyperparams "$SP"
 
-# best_model.pth of the RQ1a run with seed $1.
-pretrained() {
-  local found=("$PRETRAINED/$1"-*/best_model.pth)
-  if [[ ${#found[@]} -ne 1 || ! -f ${found[0]} ]]; then
-    echo "Need exactly one pretrained $PRETRAINED/$1-*/best_model.pth" >&2
-    exit 1
-  fi
-  echo "${found[0]}"
-}
-
-for m in models/benchmark/"$c"/*.xmi; do
-  instance=$(basename "$m" .xmi)
-  # FE budget per instance: the FEs NSGA-II needs to converge on it.
-  case $instance in
-    model_ten_stacks) FES= ;;
-    model_twentyfive_stacks) FES= ;;
-    model_fifty_stacks) FES= ;;
-    model_hundred_stacks) FES= ;;
-    CRA_18) FES= ;;
-    CRA_35) FES= ;;
-    CRA_80) FES= ;;
-    CRA_160) FES= ;;
-    sprint-planning-model-4-stakeholders-42-items) FES= ;;
-    sprint-planning-model-5-stakeholders-64-items) FES= ;;
-    sprint-planning-model-5-stakeholders-95-items) FES= ;;
-    sprint-planning-model-6-stakeholders-124-items) FES= ;;
-  esac
-  if [[ -z "$FES" ]]; then
-    echo "No FE budget for $instance; set it in $0" >&2
-    exit 1
-  fi
-  ARGS=(--case "$c" --fes "$FES" --n-envs 20 --partial_trajectories --train-path "$m" --hyperparams "$HP")
-
-  if [[ $MODE == scratch ]]; then
-    ./train_agent.sh "${ARGS[@]}" --runs "$RUNS" --experiment-name "rq2-$c-$instance"
-  fi
-
-  if [[ $MODE == finetune ]]; then
-    for ((i = 1; i <= RUNS; i++)); do
-      checkpoint=$(pretrained "${SEEDS[i - 1]}")  # On its own line, so a missing one stops the script.
-      ./train_agent.sh "${ARGS[@]}" --run "$i" --experiment-name "rq2ft-$c-$instance" --ac-model "$checkpoint"
-    done
-  fi
-
-  if [[ $MODE == sample ]]; then
-    label="rq2smp-$c-$instance"
-    for ((i = 1; i <= RUNS; i++)); do
-      checkpoint=$(pretrained "${SEEDS[i - 1]}")
-      if [[ -f "$(dirname "$checkpoint")/sampling_curve/$label/runtimes.json" ]]; then
-        echo "=== $label seed ${SEEDS[i - 1]}: already complete, skipping ==="
-        continue
-      fi
-      # Runs execute one at a time; run_policy.sh would otherwise connect to another run's server.
-      if nc -z localhost 8000 2>/dev/null; then
-        echo "port 8000 is in use, so another run seems active" >&2
-        exit 1
-      fi
-      ./run_policy.sh --case "$c" --mode batches --checkpoint "$checkpoint" --models "$m" \
-        --n-envs 20 --fes "$FES" --label "$label"
-    done
-  fi
-done
+./train_agent.sh "${ARGS[@]}" --case slb --train-path $D/slb/rq2/model_ten_stacks/train-1000 \
+  --experiment-name rq2matched-slb-model_ten_stacks --hyperparams "$SLB"
+./train_agent.sh "${ARGS[@]}" --case slb --train-path $D/slb/rq2/model_twentyfive_stacks/train-1000 \
+  --experiment-name rq2matched-slb-model_twentyfive_stacks --hyperparams "$SLB"
+./train_agent.sh "${ARGS[@]}" --case slb --train-path $D/slb/rq2/model_fifty_stacks/train-1000 \
+  --experiment-name rq2matched-slb-model_fifty_stacks --hyperparams "$SLB"
+./train_agent.sh "${ARGS[@]}" --case slb --train-path $D/slb/rq2/model_hundred_stacks/train-1000 \
+  --experiment-name rq2matched-slb-model_hundred_stacks --hyperparams "$SLB"

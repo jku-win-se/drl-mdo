@@ -9,7 +9,7 @@ usage() {
   cat <<'EOF'
 Usage:
   run_policy.sh --case CASE --models PATH --mode MODE
-                (--policy-dir DIR | --checkpoint FILE)
+                (--policy-dir DIR [--checkpoint-name NAME] | --checkpoint FILE)
                 [--n-solutions N] [--n-batches B] [--fes F] [--n-envs N] [--env-groups N] [--seed S]
                 [--port P] [--label NAME]
 
@@ -28,7 +28,10 @@ Options:
   --models PATH        Folder of problem models or a single model file (.xmi),
                        relative to the repository root or absolute.
   --policy-dir DIR     Training run folder under GNN-MT/models/rl/CASE/. Every seed
-                       subfolder runs with its best_model.pth.
+                       subfolder runs with its --checkpoint-name. In batches mode, a seed
+                       whose <label> folder already has runtimes.json is skipped.
+  --checkpoint-name N  Checkpoint file in each seed subfolder for --policy-dir
+                       (default best_model.pth; e.g. final_model.pth, ac_fe500000.pth).
   --checkpoint FILE    A single ac_*.pth or best_model.pth, absolute or relative to GNN-MT/models/rl/.
   --n-solutions N      Episodes per model for fixed-count.
   --n-batches B        Batches per model for batches.
@@ -54,6 +57,7 @@ MODELS=""
 MODE=""
 POLICY_DIR=""
 CHECKPOINT=""
+CHECKPOINT_NAME=best_model.pth
 N_SOLUTIONS=""
 N_BATCHES=""
 FES=""
@@ -70,6 +74,7 @@ while [[ "$#" -gt 0 ]]; do
     --mode) MODE="$2"; shift ;;
     --policy-dir) POLICY_DIR="$2"; shift ;;
     --checkpoint) CHECKPOINT="$2"; shift ;;
+    --checkpoint-name) CHECKPOINT_NAME="$2"; shift ;;
     --n-solutions) N_SOLUTIONS="$2"; shift ;;
     --n-batches) N_BATCHES="$2"; shift ;;
     --fes) FES="$2"; shift ;;
@@ -215,9 +220,13 @@ for subdir in "$POLICY_ROOT"/*/; do
   subdir_name=$(basename "$subdir")
   [[ "$subdir_name" == "sampled_solutions" || "$subdir_name" == solutions* ]] && continue
 
-  checkpoint="$subdir/best_model.pth"
+  checkpoint="$subdir$CHECKPOINT_NAME"
   if [[ ! -f "$checkpoint" ]]; then
-    echo "Skipping $subdir_name: no best_model.pth" >&2
+    echo "Skipping $subdir_name: no $CHECKPOINT_NAME" >&2
+    continue
+  fi
+  if [[ "$MODE" == "batches" && -f "$subdir/sampling_curve/${LABEL:-$MODELS_LABEL}/runtimes.json" ]]; then
+    echo "Skipping $subdir_name: sampling ${LABEL:-$MODELS_LABEL} already complete"
     continue
   fi
   run_seed="${subdir_name%%-*}"

@@ -17,7 +17,7 @@ The RQ1 sizes and properties are drawn from 0.95 × the smallest to 1.05 × the 
 
 - **RQ1a** trains until 10 validation phases in a row (one every 10 iterations, 50 episodes per validation model) bring no gain of 1% in the mean validation return, capped at 1M FEs (`--select-on val`).
 - **RQ1b–e and RQ3** train to convergence: no gain of 1% in the training return across 15 passes over the training set, after at least 100k FEs. Both stop at 500k FEs at the latest; lower RQ3's cap in `rq3_ranges.sh` if RQ1 shows convergence well below it.
-- **RQ2** trains for exactly 100k FEs per instance.
+- **RQ2** trains matched policies for exactly 1M FEs per instance.
 - **Fitness evaluations:** one FE is one step that returned a successor model.
 - **Best policy:** the metric behind stopping (training return, or validation return in RQ1a) picks `best_model.pth`. After training, it samples one batch of 100 solutions (50 in RQ1a) on each model of the test dataset; RQ1a adds one greedy episode per model (`--final-mode both`).
 - **Periodic validation** (`--val-path`) records solutions and returns per validation model. It picks the best policy only with `--select-on val`, as in RQ1a.
@@ -205,26 +205,19 @@ python $A/hv_over_fes.py --runs $R/rq1c-masking-on --source sampling --dataset h
 
 **You decide:** whether RQ3 should sample more than one batch. To change it, raise `--eval-k` in `rq3_ranges.sh`, or sample stored RQ3 policies with `run_policy.sh --mode batches`.
 
-## RQ2: single instances (30 seeds, 100k FE)
+## RQ2: matched policies (10 seeds per instance, 1M FE)
+
+One matched policy per benchmark instance, trained on its matched dataset (`models/generated/$c/rq2/<instance>/train-1000`) with the RQ2 pilot's settings for 1M FEs, with a checkpoint every 100k FEs, 10 seeds each. The pilot's seed 42 is copied in as run 1 on CRA_160, SP 124 and SLB 100. Then every seed samples its benchmark instance with each of its checkpoints (1M first, then 100k … 900k for break-even over the training budget) until the instance's EA budget B, once. About 95 h of training on the pilot machine and about 4 h of sampling per checkpoint (2 min per seed); shorten `CHECKPOINTS` in `rq2_sampling.sh` to sample fewer.
 
 ```sh
-experiments/rq2_instances.sh $c
+experiments/datasets.sh rq2      # once
+experiments/rq2.sh               # train: 12 instances x 10 seeds, one instance after another
+experiments/rq2_sampling.sh      # sample every checkpoint on the benchmark instances
 ```
 
-**Produces:** `$R/rq2-<instance>/<seed>-<ts>/` with `final_eval/test/<instance>/`, and `server-executables/output/nn_logs/$c/rq2-<instance>/<seed>-<ts>/running-solutions.txt`, the rollout archive per rollout.
+**Produces:** `$R/rq2matched-$c-<instance>/<seed>-<ts>/` with `ac_fe100000.pth` … `ac_fe1000000.pth`, `final_model.pth`, `train_log.jsonl` and `runtimes.json`; sampling in `<run>/sampling_curve/rq2/fe<FE>/<instance>/nn-solutions.txt` (per batch the cumulative FEs, then the archive so far). Both scripts skip finished seeds on a rerun.
 
-**Analyze,** per instance:
-
-```sh
-O=evaluation/rq2-performance/$c/<instance>
-python $A/hv_over_fes.py --runs $R/rq2-<instance> --source training --out $O
-python $A/compare_hv.py  --runs $R/rq2-<instance> --source training --out $O
-python $A/runtimes.py    --runs $R/rq2-<instance> --out $O
-```
-
-**Gives:** `$O/hv_over_fes_training.pdf`, `hv_training.csv`, `hv_training.tex`, `runtimes.csv` (training seconds, and the seconds of one batch of 100 on the instance).
-
-Pending until baselines exist: comparison against them, convergence budget, runtime break-even.
+Pending: the analysis script (HV at B against the baselines, S* and break-even).
 
 ## RQ2 pilot: training budget of matched policies (1 seed per case, 1M FE)
 
