@@ -51,6 +51,7 @@ def model_config(hp, hidden_dim, time_feat_dim, time_scale):
         "decoder_layers": int(hp.decoder_layers),
         "encoder_ff": hp.encoder_ff,
         "encoder_reverse_edges": hp.encoder_reverse_edges,
+        "encoder_attr_aggregates": hp.encoder_attr_aggregates,
         "time_feat_dim": time_feat_dim,
         "time_scale": time_scale,
     }
@@ -227,6 +228,8 @@ class Policy:
             decoder_layers=int(config.get("decoder_layers", 1)),
             encoder_ff=as_bool(config["encoder_ff"], False),
             encoder_reverse_edges=as_bool(config["encoder_reverse_edges"], False),
+            # Configs written before encoder_attr_aggregates existed had none.
+            encoder_attr_aggregates=as_bool(config.get("encoder_attr_aggregates", False), False),
             time_feat_dim=int(config["time_feat_dim"]),
         ).to(device)
         if not masking:

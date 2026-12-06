@@ -515,6 +515,13 @@ class GraphEncoder(nn.Module):
     ``conv_type`` picks the layer: ``sage`` (``RelSAGEConv``), ``gatv2`` (with a
     self loop per node as its own relation) or ``transformer``. Relations are
     the edge types, plus their reverses with ``encoder_reverse_edges``.
+
+    With ``attr_aggregates`` every node also gets, per relation r, the exact sum
+    over its neighbours along r of each numeric node attribute, and their count
+    (``sign(x) log(1 + |x|)`` each), next to its own attributes in the per-type
+    affine map. Message passing averages, so totals (a sprint's effort, a
+    class's feature count) would otherwise reach a node only blended; computed
+    from the edges in every forward, they follow each change of the model.
     """
 
     def __init__(
@@ -530,6 +537,7 @@ class GraphEncoder(nn.Module):
         heads=4,
         encoder_ff=False,
         encoder_reverse_edges=False,
+        attr_aggregates=False,
     ):
         super(GraphEncoder, self).__init__()
 
@@ -543,6 +551,7 @@ class GraphEncoder(nn.Module):
         self.heads = heads
         self.encoder_ff = bool(encoder_ff)
         self.encoder_reverse_edges = bool(encoder_reverse_edges)
+        self.attr_aggregates = bool(attr_aggregates)
 
         if conv_type not in ("sage", "gatv2", "transformer"):
             raise ValueError(
@@ -556,15 +565,21 @@ class GraphEncoder(nn.Module):
         # Edge types, their reverses, and for GATv2 the self loop.
         R = num_edge_types * (2 if self.encoder_reverse_edges else 1)
         self.num_rel = max(R + (conv_type == "gatv2"), 1)
+        # Relations aggregated with attr_aggregates: all but GATv2's self loop.
+        self.num_agg_rel = R
+        n_features = num_node_attr_features
+        if self.attr_aggregates:
+            n_features += R * (num_node_attr_features + 1)
+        self.num_node_features = n_features
 
         self.emb_nodes = nn.Embedding(len_vocab_nodes, hidden_dim)
-        if num_node_attr_features > 0:
+        if n_features > 0:
             # One affine map of the attributes per node type, as one matmul over
             # ``one_hot(type) x [attr, 1]``; each type is initialized like its
             # own nn.Linear.
-            n_in = num_node_attr_features + 1
+            n_in = n_features + 1
             self.attr_proj = nn.Linear(len_vocab_nodes * n_in, hidden_dim, bias=False)
-            bound = 1.0 / math.sqrt(num_node_attr_features)
+            bound = 1.0 / math.sqrt(n_features)
             nn.init.uniform_(self.attr_proj.weight, -bound, bound)
             self.concat_proj = nn.Linear(2 * hidden_dim, hidden_dim)
 
@@ -595,13 +610,30 @@ class GraphEncoder(nn.Module):
                 gate_nn=nn.Linear(hidden_dim, 1)
             )
 
-    def _embed_nodes(self, nodeTypes):
-        """Type embedding + optional per-type attributes, original node order."""
+    def _attr_aggregates(self, nodeTypes, edges):
+        """Per relation, the sum of each attribute over a node's neighbours and their
+        count, signed-log scaled: ``[N, num_agg_rel * (A + 1)]``.
+
+        Uses the edges sorted by (destination, relation) from ``_prepare_edges``.
+        """
+        src, ptr_nr = edges[0], edges[4]
+        N = nodeTypes.shape[0]
+        attr = nodeTypes[:, 1:].to(torch.float32)
+        per_edge = torch.cat([attr, attr.new_ones(N, 1)], dim=-1).index_select(0, src)
+        agg = segment_sum(per_edge, ptr_nr).view(N, self.num_rel, -1)[:, : self.num_agg_rel]
+        agg = agg.flatten(1)
+        return torch.sign(agg) * torch.log1p(agg.abs())
+
+    def _embed_nodes(self, nodeTypes, aggregates=None):
+        """Type embedding + optional per-type attributes (and attribute aggregates),
+        original node order."""
         node_type_ids = nodeTypes[:, 0].long()
         x = self.emb_nodes(node_type_ids)
-        if self.num_node_attr_features <= 0:
+        if self.num_node_features <= 0:
             return x
         attr = nodeTypes[:, 1:].to(x.dtype)
+        if aggregates is not None:
+            attr = torch.cat([attr, aggregates.to(x.dtype)], dim=-1)
         attr = torch.cat([attr, torch.ones_like(attr[:, :1])], dim=-1)
         onehot = F.one_hot(node_type_ids, self.len_vocab_nodes).to(x.dtype)
         attr_emb = self.attr_proj((onehot.unsqueeze(-1) * attr.unsqueeze(1)).flatten(1))
@@ -645,8 +677,9 @@ class GraphEncoder(nn.Module):
         if nodes_bs is None:
             nodes_bs = torch.bincount(bs)  # syncs; callers with the node counts pass them
         ptr = graph_offsets(nodes_bs)
-        nodeEmbeddings = self._embed_nodes(nodeTypes)
-        edges = self._prepare_edges(edge_index, edge_attr, nodeEmbeddings.shape[0])
+        edges = self._prepare_edges(edge_index, edge_attr, nodeTypes.shape[0])
+        aggregates = self._attr_aggregates(nodeTypes, edges) if self.attr_aggregates else None
+        nodeEmbeddings = self._embed_nodes(nodeTypes, aggregates)
         nodeEmbeddings = self._mp_layers(nodeEmbeddings, edges, bs, ptr, debug_nan)
 
         if self.globalattention:
@@ -1586,6 +1619,7 @@ def build_graph_encoder(
     num_layers=3,
     encoder_ff=False,
     encoder_reverse_edges=False,
+    encoder_attr_aggregates=False,
 ):
     return GraphEncoder(
         len(pallete.dic_nodes),
@@ -1599,6 +1633,7 @@ def build_graph_encoder(
         heads=heads,
         encoder_ff=encoder_ff,
         encoder_reverse_edges=encoder_reverse_edges,
+        attr_aggregates=encoder_attr_aggregates,
     )
 
 
@@ -1639,6 +1674,7 @@ class SharedEncoderAC(nn.Module):
         decoder_layers=1,
         encoder_ff=False,
         encoder_reverse_edges=False,
+        encoder_attr_aggregates=False,
         time_feat_dim=0,
     ):
         super().__init__()
@@ -1658,6 +1694,7 @@ class SharedEncoderAC(nn.Module):
             num_layers=encoder_layers,
             encoder_ff=encoder_ff,
             encoder_reverse_edges=encoder_reverse_edges,
+            encoder_attr_aggregates=encoder_attr_aggregates,
         )
         self.actor = ActorHead(
             pallete,
@@ -1782,6 +1819,7 @@ class SeparateEncoderAC(nn.Module):
         decoder_layers=1,
         encoder_ff=False,
         encoder_reverse_edges=False,
+        encoder_attr_aggregates=False,
         time_feat_dim=0,
     ):
         super().__init__()
@@ -1802,6 +1840,7 @@ class SeparateEncoderAC(nn.Module):
             num_layers=encoder_layers,
             encoder_ff=encoder_ff,
             encoder_reverse_edges=encoder_reverse_edges,
+            encoder_attr_aggregates=encoder_attr_aggregates,
         )
         self.actor_enc = build_graph_encoder(pallete, hidden_dim, **enc_kwargs)
         self.critic_enc = build_graph_encoder(pallete, hidden_dim, **enc_kwargs)

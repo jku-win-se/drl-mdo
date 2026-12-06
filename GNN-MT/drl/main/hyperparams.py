@@ -71,6 +71,8 @@ class Hyperparams:
     decoder_layers: int = 1  # layers of the RNNs of the node and value decoders
     encoder_ff: bool = False
     encoder_reverse_edges: bool = False
+    # Per relation, neighbour sums of each numeric node attribute and neighbour counts as node inputs
+    encoder_attr_aggregates: bool = False
 
     # Reward normalization and time feature
     normalize_rewards: bool = True
@@ -127,6 +129,7 @@ class Hyperparams:
         self.value_ordinal = as_bool(self.value_ordinal, True)
         self.encoder_ff = as_bool(self.encoder_ff, False)
         self.encoder_reverse_edges = as_bool(self.encoder_reverse_edges, False)
+        self.encoder_attr_aggregates = as_bool(self.encoder_attr_aggregates, False)
         self.normalize_rewards = as_bool(self.normalize_rewards, True)
         self.time_feature = as_bool(self.time_feature, True)
 
