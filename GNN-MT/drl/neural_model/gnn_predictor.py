@@ -436,6 +436,7 @@ class SegmentAttentionalAggregation(AttentionalAggregation):
 # on, no sort-based ``scatter_add_``.
 
 
+# Refs: GraphSAGE (Hamilton et al., NeurIPS 2017); per-relation weights as in R-GCN (Schlichtkrull et al., ESWC 2018).
 class RelSAGEConv(nn.Module):
     """Relational SAGE: ``W_root x_i + sum_r W_r mean_{j in N_r(i)} x_j``.
 
@@ -457,6 +458,7 @@ class RelSAGEConv(nn.Module):
         return self.lin_root(x) + self.lin_rel(m.view(x.shape[0], -1))
 
 
+# Ref: GATv2 (Brody, Alon & Yahav, ICLR 2022); modelled on PyG's GATv2Conv.
 class GATv2Layer(nn.Module):
     """GATv2 attention with a learned embedding per relation added to the keys."""
 
@@ -482,6 +484,7 @@ class GATv2Layer(nn.Module):
         return out.view(N, H) + self.bias
 
 
+# Ref: UniMP graph transformer (Shi et al., IJCAI 2021); modelled on PyG's TransformerConv.
 class TransformerLayer(nn.Module):
     """Graph transformer attention (Shi et al.) with relation embeddings on keys
     and values, and a root weight."""
@@ -1502,15 +1505,15 @@ class ARValueDecoder(nn.Module):
                     sigma = torch.exp(log_std)
                     final_mus.append(mu)
                     final_sigmas.append(sigma)
-                    t_dist = TransformedDistribution(
-                        Normal(loc=mu, scale=sigma), [self.transform]
-                    )
+                    # The pre-tanh sample x is stored, not tanh(x): tanh(x) rounds to exactly 1.0
+                    # for x > ~9, so its log-prob could not be recovered (see factor_stats).
                     if self.greedy:
-                        # Median of the tanh-squashed Gaussian, in the same [-1, 1] space as samples.
-                        sampled_raw_values = torch.tanh(mu)
+                        # Median of the tanh-squashed Gaussian.
+                        pre_tanh = mu
                     else:
-                        sampled_raw_values = t_dist.rsample()
-                    selected_raw_values.append(sampled_raw_values)
+                        pre_tanh = Normal(loc=mu, scale=sigma).rsample()
+                    sampled_raw_values = torch.tanh(pre_tanh)
+                    selected_raw_values.append(pre_tanh)
 
                 sampled_values = self._scale_values(
                     sampled_raw_values,

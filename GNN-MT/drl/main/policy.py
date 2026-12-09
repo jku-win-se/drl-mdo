@@ -19,7 +19,6 @@ from drl.neural_model.gnn_predictor import (
 
 TFAction = namedtuple("TForceAction", ["action", "nodes", "nodes_dim_mask", "values"])
 
-eps_log_clip = 1e-6
 MODEL_CONFIG_FILE = "model_config.json"
 ENCODERS = {"shared": SharedEncoderAC, "separate": SeparateEncoderAC}
 
@@ -140,10 +139,14 @@ def factor_stats(
             val_dist = Categorical(logits=logits[:, :L])
             logp_val = val_dist.log_prob(idx).sum(dim=1)
         else:
-            values_raw = values_raw.clamp(
-                min=-1 + eps_log_clip, max=1 - eps_log_clip
-            )
-            logp_val = values_dist_tt.log_prob(values_raw).sum(dim=1)
+            # values_raw holds the pre-tanh samples x, so this is TransformedDistribution.log_prob(tanh x)
+            # without its atanh step: tanh(x) rounds to 1.0 for x > ~9, and inverting a clamped tanh(x)
+            # put saturated samples far into the tail (PPO ratios up to 1e12, NaN weights on SLB).
+            tanh = values_dist_tt.transforms[0]
+            logp_val = (
+                values_dist_tt.base_dist.log_prob(values_raw)
+                - tanh.log_abs_det_jacobian(values_raw, torch.tanh(values_raw))
+            ).sum(dim=1)
 
     logp = torch.stack([logp_rule, logp_node, logp_val], dim=-1)
     if logp_only:
