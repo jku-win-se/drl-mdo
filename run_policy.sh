@@ -11,7 +11,7 @@ Usage:
   run_policy.sh --case CASE --models PATH --mode MODE
                 (--policy-dir DIR [--checkpoint-name NAME] | --checkpoint FILE)
                 [--n-solutions N] [--n-batches B] [--fes F] [--n-envs N] [--env-groups N] [--seed S]
-                [--port P] [--label NAME]
+                [--port P] [--label NAME] [--patience P [--min-fes M]]
 
 Modes:
   one-per-model    One stochastic episode per model. All models of PATH run in one batch.
@@ -37,6 +37,13 @@ Options:
   --n-batches B        Batches per model for batches.
   --fes F              batches: stop on a model after the first batch that reaches F FEs
                        (with --n-batches as a cap, or alone).
+  --patience P         batches: also stop on a model after the first batch that reaches
+                       --min-fes FEs while the last P batches added nothing to the archive.
+                       --fes F (or --n-batches) stays the cap. runtimes.json records per
+                       model why it stopped (stopped_by: patience, fe_budget or batches).
+  --min-fes M          batches with --patience: FEs per model before patience can stop it
+                       (default 0). Batches before M count towards the P. The archive is
+                       logged per batch, so the archive at M (a fixed budget) can be read off.
   --label NAME         Output label for batches (default: the models folder's name).
   --n-envs N           Parallel envs for fixed-count / until-converged / batches (default 10).
   --env-groups N       Env groups whose inference overlaps Java stepping (default 1).
@@ -60,6 +67,8 @@ CHECKPOINT=""
 CHECKPOINT_NAME=best_model.pth
 N_SOLUTIONS=""
 N_BATCHES=""
+PATIENCE=""
+MIN_FES=""
 FES=""
 LABEL=""
 N_ENVS=10
@@ -78,6 +87,8 @@ while [[ "$#" -gt 0 ]]; do
     --n-solutions) N_SOLUTIONS="$2"; shift ;;
     --n-batches) N_BATCHES="$2"; shift ;;
     --fes) FES="$2"; shift ;;
+    --patience) PATIENCE="$2"; shift ;;
+    --min-fes) MIN_FES="$2"; shift ;;
     --label) LABEL="$2"; shift ;;
     --n-envs) N_ENVS="$2"; shift ;;
     --env-groups) ENV_GROUPS="$2"; shift ;;
@@ -104,6 +115,12 @@ case "$MODE" in
 esac
 if [[ "$MODE" == "batches" ]] && ! [[ "$N_BATCHES" =~ ^[1-9][0-9]*$ || "$FES" =~ ^[1-9][0-9]*$ ]]; then
   fail "batches needs --n-batches B or --fes F, positive"
+fi
+if [[ -n "$PATIENCE$MIN_FES" ]]; then
+  [[ "$MODE" == "batches" ]] || fail "--patience and --min-fes are for batches"
+  [[ "$PATIENCE" =~ ^[1-9][0-9]*$ ]] || fail "--patience P needs P >= 1"
+  [[ -z "$MIN_FES" || "$MIN_FES" =~ ^[0-9]+$ ]] || fail "--min-fes M needs M >= 0"
+  [[ -z "$FES" || -z "$MIN_FES" || "$MIN_FES" -lt "$FES" ]] || fail "--min-fes must be below --fes"
 fi
 if [[ -n "$POLICY_DIR" && -n "$CHECKPOINT" ]] || [[ -z "$POLICY_DIR" && -z "$CHECKPOINT" ]]; then
   fail "give exactly one of --policy-dir and --checkpoint"
@@ -178,7 +195,8 @@ sample_with_checkpoint() {
       # N_ENVS envs in total, pointed at one model at a time.
       start_server "$CASE" "$N_ENVS" "$MODELS" NONE NONE "$(server_out "$MODELS_LABEL")" "$PORT" 1 cycle
       run_inference "$CASE" "$checkpoint" "$MODE" \
-        "$seed" "${LABEL:-$MODELS_LABEL}" "$PORT" "" "$ENV_GROUPS" "$N_BATCHES" "$FES" || { cleanup; fail "sampling failed"; }
+        "$seed" "${LABEL:-$MODELS_LABEL}" "$PORT" "" "$ENV_GROUPS" "$N_BATCHES" "$FES" \
+        "$MIN_FES" "$PATIENCE" || { cleanup; fail "sampling failed"; }
       cleanup
       ;;
     fixed-count|until-converged)

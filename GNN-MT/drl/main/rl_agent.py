@@ -34,4 +34,6 @@ def sample_trajectories(pallete, args, run_id):
         converge_patience=args.converge_patience,
         num_batches=args.num_batches,
         fe_budget=args.fe_budget,
+        min_fes=args.min_fes,
+        batch_patience=args.batch_patience,
     )

@@ -8,6 +8,8 @@
 # --ac-model starts training from that checkpoint's weights (fresh optimizer and reward normalizer).
 # --checkpoint-fes N also stores the policy as ac_fe<k*N>.pth once training reaches each multiple of N
 # FEs; final_model.pth always holds the policy after the last update.
+# --env-groups 2 splits the envs into two halves that are stepped alternately, so the server steps one
+# half while the policy infers actions for the other.
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PROJECT_DIR="$SCRIPT_DIR/server-executables"
@@ -67,6 +69,7 @@ while [[ "$#" -gt 0 ]]; do
     --keep-checkpoints) PY_FLAGS+=(--keep_checkpoints "$2"); shift ;;
     --checkpoint-fes) PY_FLAGS+=(--checkpoint_fes "$2"); shift ;;
     --ac-model) PY_FLAGS+=(--ac_model "$2"); shift ;;
+    --env-groups) PY_FLAGS+=(--env_groups "$2"); shift ;;
     --allow-train-as-test) ALLOW_TRAIN_AS_TEST=1 ;;
     *) echo "Unknown parameter: $1" >&2; exit 1 ;;
   esac

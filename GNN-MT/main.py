@@ -372,6 +372,19 @@ if __name__ == "__main__":
         help="--infer batches: stop on a model after the first batch that reaches this many FEs.",
     )
     parser.add_argument(
+        "--batch_patience",
+        type=int,
+        default=None,
+        help="--infer batches: also stop on a model after the first batch that reaches --min_fes FEs "
+        "while the last this many batches left the archive unchanged.",
+    )
+    parser.add_argument(
+        "--min_fes",
+        type=int,
+        default=0,
+        help="--infer batches: FEs per model before --batch_patience can stop it.",
+    )
+    parser.add_argument(
         "--converge_patience",
         type=int,
         default=None,
@@ -394,6 +407,8 @@ if __name__ == "__main__":
         parser.error("--infer needs a checkpoint via --ac_model")
     if args.infer == "fixed-count" and (args.num_solutions is None or args.num_solutions < 1):
         parser.error("--infer fixed-count needs a positive --num_solutions")
+    if (args.batch_patience is not None or args.min_fes) and args.infer != "batches":
+        parser.error("--batch_patience and --min_fes are for --infer batches")
 
     args.hyperparams = {
         arg.split("=")[0]: smart_cast(arg.split("=")[1])

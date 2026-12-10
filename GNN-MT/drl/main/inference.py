@@ -215,6 +215,38 @@ class UntilNoImprovement(EpisodeSchedule):
             self.episodes_since_improvement += 1
 
 
+class BatchStop:
+    """When batches mode stops on a model: after ``batches`` batches, after the first batch that
+    reaches ``fe_budget`` FEs, or, with ``patience``, after the first batch that reaches
+    ``min_fes`` FEs while the last ``patience`` batches left the archive unchanged (batches
+    before ``min_fes`` count towards these)."""
+
+    def __init__(self, batches=None, fe_budget=None, min_fes=0, patience=None):
+        if not (batches or fe_budget):
+            raise ValueError("batches inference needs a positive num_batches or fe_budget.")
+        if patience is not None and patience < 1:
+            raise ValueError(f"patience must be positive, got {patience}")
+        if patience is None and min_fes:
+            raise ValueError("min_fes needs a patience.")
+        if fe_budget and min_fes >= fe_budget:
+            raise ValueError(f"min_fes ({min_fes}) must be below fe_budget ({fe_budget}).")
+        self.batches, self.fe_budget, self.min_fes, self.patience = batches, fe_budget, min_fes, patience
+        self.batch = 0
+        self.batches_since_improvement = 0
+
+    def after_batch(self, fes, improved):
+        """Count a batch that brought the model to ``fes`` FEs; return why to stop, or None."""
+        self.batch += 1
+        self.batches_since_improvement = 0 if improved else self.batches_since_improvement + 1
+        if self.patience and fes >= self.min_fes and self.batches_since_improvement >= self.patience:
+            return "patience"
+        if self.fe_budget and fes >= self.fe_budget:
+            return "fe_budget"
+        if self.batches and self.batch >= self.batches:
+            return "batches"
+        return None
+
+
 @dataclass
 class PendingStep:
     """A stepAll sent for some envs of a group, waiting for its results."""
@@ -448,11 +480,13 @@ def write_merged_results(result, model_dir, seed):
     )
 
 
-def sample_batches(policy, env, root, batches, seed, greedy=False, fe_budget=None):
+def sample_batches(policy, env, root, batches, seed, greedy=False, fe_budget=None, min_fes=0, patience=None):
     """Play ``batches`` batches of one episode per env on each model, one model at a time.
 
     With ``fe_budget``, a model stops after the first batch that reaches that many FEs, and
-    ``batches`` (None: no limit) caps the batches.
+    ``batches`` (None: no limit) caps the batches. With ``patience``, a model also stops after
+    the first batch that reaches ``min_fes`` FEs while the last ``patience`` batches left the
+    archive unchanged (``BatchStop``); ``runtimes.json`` records the reason per model.
 
     Writes ``<root>/<model>/nn-solutions.txt``: per batch an FE line, then the archive so
     far. Models run one after another, so each model's time is its own. Greedy decoding is
@@ -465,14 +499,15 @@ def sample_batches(policy, env, root, batches, seed, greedy=False, fe_budget=Non
     policy.eval()
     policy.set_greedy(greedy)
     try:
-        _sample_batches(policy, env, root, batches, seed, greedy, runtimes, fe_budget)
+        _sample_batches(policy, env, root, seed, greedy, runtimes,
+                        lambda: BatchStop(batches, fe_budget, min_fes, patience))
     finally:
         policy.set_greedy(False)
         policy.train()
     return runtimes
 
 
-def _sample_batches(policy, env, root, batches, seed, greedy, runtimes, fe_budget):
+def _sample_batches(policy, env, root, seed, greedy, runtimes, new_stop):
     with isolated_rng(seed):
         for model, name in enumerate(env.instance_names):
             model_dir = os.path.join(root, name)
@@ -482,18 +517,19 @@ def _sample_batches(policy, env, root, batches, seed, greedy, runtimes, fe_budge
             seconds = []
             episodes = 0
             time_inference = time_env_wait = 0.0
+            stop = new_stop()
+            stopped_by = None
             with open(os.path.join(model_dir, "nn-solutions.txt"), "w") as f:
-                batch = 0
-                while batches is None or batch < batches:
-                    batch += 1
+                while stopped_by is None:
                     fe_before = env.get_fe_count()
                     env.reset_to_model(model)
                     result = InferenceSampler(
                         policy, OneEpisodePerEnv(1 if greedy else env.num_envs), env, greedy=greedy,
                         desc=f"{'Greedy' if greedy else 'Sample'} {name}",
                     ).run()
+                    improved = False
                     for episode in result.episodes:
-                        archive.add(episode.solutions)
+                        improved |= archive.add(episode.solutions)
                     seconds.append(result.elapsed)
                     episodes += len(result.episodes)
                     time_inference += result.time_inference
@@ -501,9 +537,8 @@ def _sample_batches(policy, env, root, batches, seed, greedy, runtimes, fe_budge
                     f.write(f"{env.get_fe_count() - fe_start}\n")
                     for solution in archive.tolist():
                         f.write(f"{solution}\n")
-                    if fe_budget is not None and env.get_fe_count() - fe_start >= fe_budget:
-                        break
-                    if batches is None and env.get_fe_count() == fe_before:
+                    stopped_by = stop.after_batch(env.get_fe_count() - fe_start, improved)
+                    if stopped_by is None and not stop.batches and env.get_fe_count() == fe_before:
                         raise RuntimeError(f"A batch on {name} made no FE, so the FE budget is never reached.")
             runtimes[name] = {
                 "seconds": sum(seconds),
@@ -512,6 +547,8 @@ def _sample_batches(policy, env, root, batches, seed, greedy, runtimes, fe_budge
                 "env_wait_seconds": time_env_wait,
                 "episodes": episodes,
                 "fes": env.get_fe_count() - fe_start,
+                "batches": stop.batch,
+                "stopped_by": stopped_by,
             }
 
 
@@ -638,6 +675,7 @@ def _connect_for_checkpoint(checkpoint, pallete, port, run_id, env_groups, time_
 def run_inference(
     mode, checkpoint, pallete, device, seed, group, port, run_id, env_groups=1, masking=True,
     time_scale=None, num_solutions=None, converge_patience=None, num_batches=None, fe_budget=None,
+    min_fes=0, batch_patience=None,
 ):
     """Sample solutions with a checkpoint on the models the server on ``port`` serves.
 
@@ -650,14 +688,17 @@ def run_inference(
     - ``batches``: ``num_batches`` batches of one episode per env on each model, logged per
       batch, to see how solution quality grows with continued sampling. With ``fe_budget``, each
       model stops after the first batch that reaches that many FEs (num_batches may then be None).
+      With ``batch_patience``, a model also stops after the first batch that reaches ``min_fes``
+      FEs while the last ``batch_patience`` batches left the archive unchanged.
     """
     env = _connect_for_checkpoint(checkpoint, pallete, port, run_id, env_groups, time_scale)
     if mode == "batches":
-        if (num_batches is None or num_batches < 1) and (fe_budget is None or fe_budget < 1):
-            raise ValueError("batches inference needs a positive num_batches or fe_budget.")
+        BatchStop(num_batches, fe_budget, min_fes, batch_patience)  # Check the arguments before loading.
         policy = Policy.from_checkpoint(checkpoint, pallete, device, masking)
         root = os.path.join(os.path.dirname(os.path.abspath(checkpoint)), "sampling_curve", group)
-        runtimes = sample_batches(policy, env, root, num_batches, seed, fe_budget=fe_budget)
+        runtimes = sample_batches(
+            policy, env, root, num_batches, seed, fe_budget=fe_budget, min_fes=min_fes, patience=batch_patience
+        )
         with open(os.path.join(root, "runtimes.json"), "w") as f:
             json.dump(runtimes, f, indent=2)
         return None

@@ -21,6 +21,7 @@ run_training() {
 }
 
 # run_inference CASE CHECKPOINT MODE SEED LABEL [PORT] [NUM_SOLUTIONS] [ENV_GROUPS] [NUM_BATCHES] [FE_BUDGET]
+#             [MIN_FES] [BATCH_PATIENCE]
 #   MODE        one-per-model | fixed-count | until-converged | max-likelihood | batches
 #   CHECKPOINT  ac_*.pth or best_model.pth, absolute or relative to $AGENT_ROOT/models/rl
 #   LABEL       output group: solutions go to <runs dir>/sampled_solutions/LABEL/...
@@ -35,6 +36,8 @@ run_inference() {
   local env_groups="${8:-1}"
   local num_batches="${9:-}"
   local fe_budget="${10:-}"
+  local min_fes="${11:-}"
+  local batch_patience="${12:-}"
 
   [[ "$checkpoint" = /* ]] || checkpoint="${AGENT_ROOT}/models/rl/$checkpoint"
   local model_path="models/rl/$case/$label"
@@ -43,6 +46,8 @@ run_inference() {
   [[ -n "$num_solutions" ]] && mode_args+=(--num_solutions "$num_solutions")
   [[ -n "$num_batches" ]] && mode_args+=(--num_batches "$num_batches")
   [[ -n "$fe_budget" ]] && mode_args+=(--fe_budget "$fe_budget")
+  [[ -n "$min_fes" ]] && mode_args+=(--min_fes "$min_fes")
+  [[ -n "$batch_patience" ]] && mode_args+=(--batch_patience "$batch_patience")
 
   echo "mode: $mode${num_solutions:+ ($num_solutions solutions)}"
   echo "checkpoint: $checkpoint"
