@@ -3,7 +3,7 @@
 # quality against one scale per model (reward_scale=model), especially on the small benchmarks?
 # If it does, scales per size bin are worth building for large datasets; if not, pooled is enough.
 # Usage: experiments/reward_scale.sh [cra|sp|slb]...   (default: cra)
-#   RUNS=5 seeds per setting (default 5); a rerun skips finished seeds, so RUNS=10 later adds five.
+#   RUNS=3 seeds per setting (default 3); a rerun skips finished seeds, so RUNS=5 later adds two.
 #   SMOKE=1 trains 1 seed for 10k FEs as rewscale-smoke-*, to check a machine; delete those run folders
 #   afterwards.
 #
@@ -23,7 +23,7 @@ set -e
 CASES=("$@")
 (( ${#CASES[@]} )) || CASES=(cra)
 
-RUNS=${RUNS:-5}
+RUNS=${RUNS:-3}
 FES=1000000
 EVAL_K=100
 NAME=rewscale
