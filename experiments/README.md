@@ -317,6 +317,28 @@ and without the server-reward run, and per EA archive; views: all objectives, tr
 `tradeoff_settings.pdf` and `tradeoff_all.pdf`. Every DRL setting is FE-matched with an EA run; a merged set
 of several settings is not.
 
+## Reward scale on mixed sizes (5 seeds per setting, 1M FE)
+
+Reward scales differ by model size: in the RQ2 runs, the Coupling scale grows 17-fold from CRA_18 to CRA_160. Does sharing one scale per objective across all sizes (`reward_scale=pooled`) cost quality against one scale per model (`reward_scale=model`)? Both settings train on the same 40 models over the whole benchmark size range; only `reward_scale` differs. The final policy samples one batch of 100 episodes on each benchmark.
+
+```sh
+SMOKE=1 experiments/reward_scale.sh   # optional: 1 seed, 10k FEs, to check a new machine
+experiments/reward_scale.sh           # cra; or name the cases: cra sp slb
+```
+
+**Produces:** `$R/rewscale-$c-n40-<pooled|model>/<seed>-<ts>/` with `final_eval/test/<benchmark>/`, `train_log.jsonl` and `runtimes.json`.
+
+**Analyze:**
+
+```sh
+python $A/compare_hv.py --runs $R/rewscale-$c-n40-pooled $R/rewscale-$c-n40-model \
+  --reference rewscale-$c-n40-pooled --out evaluation/results/reward-scale/$c
+```
+
+**Gives:** `hv_test.csv` with one row per setting and benchmark, tested against pooled, and `hv_test_per_run.csv`. The training returns of the two settings are not comparable: each is in units of its own scales.
+
+**Decide:** if per-model scales are better on the small benchmarks, scales per size bin are worth building for large datasets. If there is no clear difference, pooled is enough.
+
 ## Run counts
 
 | Subexperiments | Runs | FEs per run |
