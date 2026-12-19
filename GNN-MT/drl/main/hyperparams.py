@@ -91,8 +91,11 @@ class Hyperparams:
     reward_constraint_weight: float = 1.0
     # Whose statistics scale each objective: model (default) keeps one scale per model and objective, the
     # pooled one only until the model's first episode ends; pooled keeps one scale per objective for all
-    # models, for datasets whose models share their scales (matched datasets).
-    reward_scale: str = "model"
+    # models, for datasets whose models share their scales (matched datasets); bins keeps one scale per
+    # objective and size bin, for many models of different sizes. The reward_size_bins bins span equal
+    # ratios of the input model's size, from the smallest to the largest training model.
+    reward_scale: str = "model"  # model | pooled | bins
+    reward_size_bins: int = 5
     time_feature: bool = True
     time_scale: Optional[float] = None
 
@@ -152,9 +155,12 @@ class Hyperparams:
         self._check_choice("reward_scalarization", ("sum", "tcheby"))
         self.reward_tcheby_rho = float(self.reward_tcheby_rho)
         self.reward_constraint_weight = float(self.reward_constraint_weight)
-        self._check_choice("reward_scale", ("model", "pooled"))
-        if self.reward_scale == "pooled" and not self.reward_objectives:
-            raise ValueError("reward_scale=pooled needs reward_objectives")
+        self._check_choice("reward_scale", ("model", "pooled", "bins"))
+        if self.reward_scale != "model" and not self.reward_objectives:
+            raise ValueError(f"reward_scale={self.reward_scale} needs reward_objectives")
+        self.reward_size_bins = int(self.reward_size_bins)
+        if self.reward_size_bins < 1:
+            raise ValueError("reward_size_bins must be at least 1")
         if self.reward_weights and not self.reward_objectives:
             raise ValueError("reward_weights needs reward_objectives")
         if self.reward_objectives:

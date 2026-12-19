@@ -199,10 +199,15 @@ class PPO:
             has_constraint=self.env.has_constraint,
             model_names=self.env.instance_names,
             pooled_scale=hp.reward_scale == "pooled",
+            size_bins=hp.reward_size_bins if hp.reward_scale == "bins" else 0,
+            model_sizes=self.env.model_horizons,
         )
         weights = ", ".join(f"{n}={w:.3g}" for n, w in zip(reward.component_names, reward.weights))
         extra = f", constraint x{reward.constraint_weight:g}" if reward.has_constraint else ""
         extra += ", one scale per objective for all models" if reward.pooled_scale else ""
+        if reward.size_edges is not None:
+            counts = np.bincount(reward.group_of, minlength=hp.reward_size_bins).tolist()
+            extra += f", one scale per objective and size bin (models per bin: {counts})"
         print(f"Reward setting: {hp.reward_scalarization} of {weights}{extra}")
         return reward
 
@@ -311,9 +316,18 @@ class PPO:
             print(f"Checkpoint ac_fe{mark}.pth at {fes} FEs", flush=True)
             self._next_fe_checkpoint += every
 
+    def _save_reward_scales(self):
+        """Store the final reward scale statistics of a reward setting next to final_model.pth."""
+        if not self.hp.reward_objectives:
+            return
+        state = {"reward_scale": self.hp.reward_scale, **self.reward_norm.state()}
+        with open(os.path.join(self.args.model_path, "reward_scales.json"), "w") as f:
+            json.dump(state, f, indent=2)
+
     def _finish_training(self, iterations, fes, t_start, eval_log):
         """Store the final policy, validate it, run the best one on the final datasets, and close the run."""
         torch.save(self.ac.state_dict(), os.path.join(self.args.model_path, "final_model.pth"))
+        self._save_reward_scales()
         if self.validating:
             if eval_log is None:
                 self._validate(iterations, fes)

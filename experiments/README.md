@@ -34,6 +34,7 @@ Each run folder `$R/<experiment>/<seed>-<ts>/` holds:
 | --- | --- |
 | `best_model.pth` | Policy with the best training return |
 | `final_model.pth` | Policy after the last update |
+| `reward_scales.json` | With `reward_objectives`: the reward scale statistics at the end of training (pooled, and per model or size bin) and the size bin edges |
 | `ac_fe<N>.pth` | With `--checkpoint-fes`: the policy once training reached N FEs |
 | `ac_<iter>-<fe>-<metric>.pth` | Checkpoints at improvements, or at every tick with `--keep-checkpoints all` |
 | `checkpoints.csv` | Per tick (one pass over the training set): iteration, FE, stored file, training metric, mean and std of raw return in the window, `is_best`. These describe the moving policy on training models |
@@ -338,6 +339,26 @@ python $A/compare_hv.py --runs $R/rewscale-$c-n40-pooled $R/rewscale-$c-n40-mode
 **Gives:** `hv_test.csv` with one row per setting and benchmark, tested against pooled, and `hv_test_per_run.csv`. With 3 seeds per setting the Mann-Whitney test cannot reach p < 0.05 (its smallest p is 0.1), so read the A12 and the per-run values; `RUNS=5` adds two seeds. The training returns of the two settings are not comparable: each is in units of its own scales.
 
 **Decide:** if per-model scales are better on the small benchmarks, scales per size bin are worth building for large datasets. If there is no clear difference, pooled is enough.
+
+## Number of size bins (3 seeds per setting, 1M FE)
+
+With many training models, each gets only a few episodes, too few for a scale of its own. `reward_scale=bins` shares one scale per objective among models of similar size. How many bins should it use (`reward_size_bins`: 5, 10 or 20)? All settings train on the same 1,000 models over the benchmark size range; only the number of bins differs. Bins span equal ratios of the input model's size (its step budget, which the server sets in proportion to the features, stacks or work items).
+
+```sh
+SMOKE=1 experiments/reward_bins.sh   # optional: 1 seed, 10k FEs, to check a new machine
+experiments/reward_bins.sh           # cra; or name the cases: cra sp slb
+```
+
+**Produces:** `$R/rewbins-$c-n1000-b<bins>/<seed>-<ts>/` with `final_eval/test/<benchmark>/`, `reward_scales.json`, `train_log.jsonl` (`reward_scale/bin<i>/<objective>`) and `runtimes.json`.
+
+**Analyze:**
+
+```sh
+python $A/compare_hv.py --runs $R/rewbins-$c-n1000-b5 $R/rewbins-$c-n1000-b10 $R/rewbins-$c-n1000-b20 \
+  --reference rewbins-$c-n1000-b5 --out evaluation/results/reward-bins/$c
+```
+
+**Gives:** `hv_test.csv` and `hv_test_per_run.csv`. Read the per-run values; 3 seeds per setting cannot reach p < 0.05. The `rewscale-$c-n40-*` runs used 40 training models, so they differ from these in more than the scale.
 
 ## Run counts
 

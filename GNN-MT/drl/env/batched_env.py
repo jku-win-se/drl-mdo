@@ -80,6 +80,9 @@ class BatchedRemoteEnv:
         self.instance_ids, self.instance_names = instance_index_by_name(names)
         # Longest horizon over all models, which under cycling includes models no env plays yet.
         self.max_horizon = max(self.max_steps)
+        # Step budget of each model. The server derives it from the input model on loading, in
+        # proportion to its size (features, stacks or work items), so it also measures that size.
+        self.model_horizons = [self.max_steps[self.instance_ids.index(i)] for i in range(len(self.instance_names))]
         models = self.control.request("getModelNames")
         # Objectives the server reports in reset and step infos, in their order there.
         self.objective_names = [str(n) for n in (models or {}).get("objective_names", [])]
@@ -87,7 +90,8 @@ class BatchedRemoteEnv:
         if models:
             self.instance_names = [str(name) for name in models["names"]]
             self.instance_ids = [self.instance_names.index(name) for name in names]
-            self.max_horizon = max(models["horizons"])
+            self.model_horizons = [int(h) for h in models["horizons"]]
+            self.max_horizon = max(self.model_horizons)
         if time_scale is None:
             self.time_scale = float(self.max_horizon)
         else:

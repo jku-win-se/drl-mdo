@@ -164,6 +164,16 @@ class RewardNormalizer:
         return stats
 
 
+def size_bin_edges(sizes, num_bins):
+    """Edges of ``num_bins`` bins from the smallest to the largest size, each spanning the same size ratio."""
+    return np.geomspace(min(sizes), max(sizes), num_bins + 1)
+
+
+def size_bin(sizes, edges):
+    """The bin index of each size; sizes outside the edges belong to the first or last bin."""
+    return np.searchsorted(edges[1:-1], sizes, side="right")
+
+
 SOLUTION_LENGTH = "solutionlength"
 CONSTRAINT = "constraint"
 
@@ -216,12 +226,16 @@ class ObjectiveReward:
     component, added with ``constraint_weight`` outside the weights. Nothing is gated on feasibility,
     as in the server's potential reward, and a missing (NaN) value counts as 0. ``pooled_scale`` keeps
     one scale per component for all models instead, for datasets whose models share their scales.
+    ``size_bins`` > 0 keeps one scale per component and size bin, for datasets with too few episodes per
+    model: the models of a bin share their statistics, warm-up and ``freeze_after`` count. The bins
+    follow from ``model_sizes``, the size of each input model.
     """
 
     def __init__(
         self, num_envs, num_models, gamma, reward_clip, objective_names, reward_objectives,
         reward_weights=(), freeze_after=-1, scalarization="sum", tcheby_rho=0.05,
         constraint_weight=1.0, has_constraint=False, model_names=None, pooled_scale=False,
+        size_bins=0, model_sizes=None,
     ):
         if scalarization not in ("sum", "tcheby"):
             raise ValueError(f"Unsupported reward_scalarization {scalarization!r}; use sum or tcheby")
@@ -248,11 +262,21 @@ class ObjectiveReward:
             i for i, name in enumerate(self.objective_names) if canonical_objective_name(name) != SOLUTION_LENGTH
         ]
 
+        # Models of one group share their statistics: a group is a size bin, or else a single model.
+        self.size_edges = None
+        self.group_of = np.arange(num_models)
+        self.group_names = self.model_names
+        if size_bins:
+            self.size_edges = size_bin_edges(model_sizes, size_bins)
+            self.group_of = size_bin(model_sizes, self.size_edges)
+            self.group_names = [f"bin{b}" for b in range(size_bins)]
+        num_groups = len(self.group_names)
+
         self.returns = np.zeros((num_envs, components))
-        self.normalizers = [[RunningMeanStd() for _ in range(components)] for _ in range(num_models)]
+        self.normalizers = [[RunningMeanStd() for _ in range(components)] for _ in range(num_groups)]
         self.pooled = [RunningMeanStd(epsilon=1.0) for _ in range(components)]
-        self.warmed_up = np.zeros(num_models, dtype=bool)
-        self.updates = np.zeros(num_models, dtype=np.int64)
+        self.warmed_up = np.zeros(num_groups, dtype=bool)
+        self.updates = np.zeros(num_groups, dtype=np.int64)
 
         width = len(self.objective_names)
         self.prev = np.zeros((num_envs, width))
@@ -330,14 +354,15 @@ class ObjectiveReward:
     # --- scaling and scalarization ---
 
     def _scale(self, model, env_i, components, update_stats):
+        own = self.normalizers[self.group_of[model]]
         scaled = np.empty(len(components))
         for c, delta in enumerate(components):
             ret = np.array([self.returns[env_i, c]], dtype=np.float64)
             if update_stats:
                 self.pooled[c].update(ret)
                 if not self.pooled_scale:
-                    self.normalizers[model][c].update(ret)
-            source = self.pooled[c] if self._on_pooled(model) else self.normalizers[model][c]
+                    own[c].update(ret)
+            source = self.pooled[c] if self._on_pooled(model) else own[c]
             variance = float(np.asarray(source.var, dtype=np.float64).reshape(-1)[0])
             scaled[c] = float(delta) / math.sqrt(variance + REWARD_NORM_EPS)
         return scaled
@@ -362,10 +387,11 @@ class ObjectiveReward:
         """The clipped reward of a stored step on ``model``; ``info`` is the server's step info."""
         components = self._advance(env_i, info, raw_rew)
         self.returns[env_i] = self.returns[env_i] * self.gamma + components
-        update_stats = self.freeze_after < 0 or self.updates[model] < self.freeze_after
+        group = self.group_of[model]
+        update_stats = self.freeze_after < 0 or self.updates[group] < self.freeze_after
         scaled = self._scale(model, env_i, components, update_stats)
         if update_stats:
-            self.updates[model] += 1
+            self.updates[group] += 1
         reward = self._scalarize(env_i, scaled)
         self.last_reward[env_i] = reward
         self._next_episode(env_i, info)
@@ -388,8 +414,8 @@ class ObjectiveReward:
         return float(self.last_reward[env_i])
 
     def end_of_episode(self, model):
-        """From now on, ``model`` uses its own scales."""
-        self.warmed_up[model] = True
+        """From now on, ``model`` uses its own scales, or those of its size bin."""
+        self.warmed_up[self.group_of[model]] = True
 
     def _clear_episode(self, env_i):
         self.returns[env_i] = 0.0
@@ -404,17 +430,41 @@ class ObjectiveReward:
         self._clear_episode(env_i)
 
     def _on_pooled(self, model):
-        return self.pooled_scale or not self.warmed_up[model]
+        return self.pooled_scale or not self.warmed_up[self.group_of[model]]
 
     def scales(self, model):
         """The current scale (std) of each component on ``model``."""
-        sources = self.pooled if self._on_pooled(model) else self.normalizers[model]
+        sources = self.pooled if self._on_pooled(model) else self.normalizers[self.group_of[model]]
         return [math.sqrt(float(np.asarray(s.var).reshape(-1)[0]) + REWARD_NORM_EPS) for s in sources]
+
+    def state(self):
+        """The reward scale statistics as plain numbers, to store with the policy."""
+        groups = []
+        if not self.pooled_scale:
+            for g, name in enumerate(self.group_names):
+                groups.append({
+                    "name": name,
+                    "models": int(np.sum(self.group_of == g)),
+                    "steps": int(self.updates[g]),
+                    "statistics": self._statistics(self.normalizers[g]),
+                })
+        return {
+            "gamma": self.gamma,
+            "size_edges": None if self.size_edges is None else self.size_edges.tolist(),
+            "pooled": self._statistics(self.pooled),
+            "groups": groups,
+        }
+
+    def _statistics(self, normalizers):
+        statistics = {}
+        for name, stat in zip(self.component_names, normalizers):
+            statistics[name] = {"mean": float(stat.mean), "var": float(stat.var), "count": float(stat.count)}
+        return statistics
 
     def take_stats(self):
         """Stats since the last call."""
         stats = {
-            "models_on_pooled_scale": len(self.model_names) if self.pooled_scale else int((~self.warmed_up).sum()),
+            "models_on_pooled_scale": len(self.model_names) if self.pooled_scale else int((~self.warmed_up[self.group_of]).sum()),
             "clipped_reward_share": self._clipped / max(self._scaled, 1),
         }
         if self._scaled:
@@ -430,6 +480,10 @@ class ObjectiveReward:
                     stats[f"reward_scale/{model_name}/{name}"] = float(all_scales[m, c])
             else:
                 stats[f"reward_scale/{name}"] = float(all_scales[:, c].mean())
+            if self.size_edges is not None:
+                for g in np.unique(self.group_of):
+                    first_model = int(np.argmax(self.group_of == g))
+                    stats[f"reward_scale/{self.group_names[g]}/{name}"] = float(all_scales[first_model, c])
         if self._episodes:
             server, raw = zip(*self._episodes)
             stats["episode_server_return"] = float(np.mean(server))

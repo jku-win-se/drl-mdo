@@ -2,6 +2,7 @@
 
 import dataclasses
 import glob
+import json
 import os
 import re
 import subprocess
@@ -26,7 +27,7 @@ from drl.main.inference import (  # noqa: E402
     UntilNoImprovement,
     isolated_rng,
 )
-from drl.main.reward_norm import ObjectiveReward, RewardNormalizer  # noqa: E402
+from drl.main.reward_norm import ObjectiveReward, RewardNormalizer, size_bin, size_bin_edges  # noqa: E402
 from drl.main.rollout import (  # noqa: E402
     RolloutCollector,
     _Rollout,
@@ -281,6 +282,57 @@ class ObjectiveRewardTests(unittest.TestCase):
         self.assertEqual(per_model.take_stats()["models_on_pooled_scale"], 0)
         # The first episode of each model ran on the pooled scale in both, so the rewards agree until then.
         self.assertEqual(runs[False][1][:60], runs[True][1][:60])
+
+    def test_size_bins_span_equal_ratios_and_take_every_size(self):
+        edges = size_bin_edges([40, 10, 160], 4)
+        np.testing.assert_allclose(edges, [10, 20, 40, 80, 160])
+        self.assertEqual(size_bin([5, 10, 15, 30, 70, 100, 160, 500], edges).tolist(), [0, 0, 0, 1, 2, 3, 3, 3])
+        # Models of one size still get a bin.
+        same = size_bin([7, 7], size_bin_edges([7, 7], 3))
+        self.assertEqual(same[0], same[1])
+        self.assertIn(same[0], range(3))
+
+    def test_models_of_a_size_bin_share_their_scale(self):
+        # Models 0 and 1 are small, 2 is large: the first episode on 0 also warms up 1, but not 2.
+        reward = self.make(["Coupling"], num_envs=1, num_models=3, size_bins=2, model_sizes=[10, 12, 100])
+        for t in range(5):
+            reward.normalize(0, 0, 0.0, step_info([0.0, 100.0 - 3.0 * t, t + 1.0]))
+        self.assertEqual(reward.take_stats()["models_on_pooled_scale"], 3)
+        reward.end_of_episode(0)
+        self.assertEqual(reward.updates.tolist(), [5, 0])
+        self.assertEqual(reward.scales(0), reward.scales(1))
+        self.assertNotEqual(reward.scales(0), reward.scales(2))
+        stats = reward.take_stats()
+        self.assertEqual(stats["models_on_pooled_scale"], 1)
+        self.assertEqual(stats["reward_scale/bin0/Coupling"], reward.scales(0)[0])
+        self.assertEqual(stats["reward_scale/bin1/Coupling"], reward.scales(2)[0])
+
+    def test_one_model_per_size_bin_equals_model_scales(self):
+        rewards = []
+        for options in ({}, {"size_bins": 2, "model_sizes": [10, 100]}):
+            rng = np.random.default_rng(3)
+            reward = self.make(["Cohesion", "Coupling"], num_envs=2, num_models=2, **options)
+            got = []
+            for t in range(200):
+                for env_i in (0, 1):
+                    state = [rng.normal(0, 1.0), rng.normal(100, 1.0 + 9.0 * env_i), 1.0]
+                    got.append(reward.normalize(env_i, env_i, 0.0, step_info(state, model=env_i)))
+                    if t % 40 == 39:
+                        reward.end_of_episode(env_i)
+                        reward.reset_return(env_i)
+            rewards.append(got)
+        self.assertEqual(rewards[0], rewards[1])
+
+    def test_state_holds_the_statistics_as_plain_numbers(self):
+        reward = self.make(["Coupling"], num_models=3, size_bins=2, model_sizes=[10, 12, 1000])
+        reward.normalize(0, 0, 0.0, step_info([0.0, 90.0, 1.0]))
+        state = json.loads(json.dumps(reward.state()))
+        np.testing.assert_allclose(state["size_edges"], [10, 100, 1000])
+        self.assertEqual([(g["name"], g["models"], g["steps"]) for g in state["groups"]], [("bin0", 2, 1), ("bin1", 1, 0)])
+        self.assertEqual(state["groups"][0]["statistics"]["Coupling"]["var"], float(reward.normalizers[0][0].var))
+        self.assertEqual(state["pooled"]["Coupling"]["var"], float(reward.pooled[0].var))
+        pooled = self.make(["Coupling"], num_models=3, pooled_scale=True).state()
+        self.assertEqual((pooled["size_edges"], pooled["groups"]), (None, []))
 
     def test_server_reward_path_logs_feasibility_without_changing_rewards(self):
         norm = RewardNormalizer(1, 1, gamma=0.99, reward_clip=10.0)
@@ -537,6 +589,14 @@ class HyperparamsTests(unittest.TestCase):
             Hyperparams.from_dict({"reward_scale": "pooled"})
         with self.assertRaisesRegex(ValueError, "reward_scale"):
             Hyperparams.from_dict({"reward_objectives": "Cohesion", "reward_scale": "nope"})
+
+    def test_size_bins_need_a_reward_setting_and_a_bin(self):
+        hp = Hyperparams.from_dict({"reward_objectives": "Cohesion", "reward_scale": "bins"})
+        self.assertEqual((hp.reward_scale, hp.reward_size_bins), ("bins", 5))
+        with self.assertRaisesRegex(ValueError, "reward_scale"):
+            Hyperparams.from_dict({"reward_scale": "bins"})
+        with self.assertRaisesRegex(ValueError, "reward_size_bins"):
+            Hyperparams.from_dict({"reward_objectives": "Cohesion", "reward_scale": "bins", "reward_size_bins": "0"})
 
     def test_every_key_in_the_experiment_scripts_is_known(self):
         root = os.path.join(os.path.dirname(__file__), "..", "..")

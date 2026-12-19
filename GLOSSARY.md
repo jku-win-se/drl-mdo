@@ -51,6 +51,22 @@ _Avoid_: delta, gain
 The sum of an objective's improvements since the start of the episode.
 _Avoid_: gain, accumulated gain
 
+**Reward scale**:
+The number an objective's improvements are divided by, so that objectives and instances of different magnitude are comparable.
+_Avoid_: normalizer, reward statistics
+
+**Instance scale**:
+A reward scale kept separately for each training instance.
+_Avoid_: model scale, per-model scale
+
+**Pooled scale**:
+A reward scale shared by all training instances.
+_Avoid_: global scale
+
+**Size-bin scale**:
+A reward scale shared by a group of training instances of similar size.
+_Avoid_: group scale, bucket scale
+
 ### Budget
 
 **Fitness evaluation (FE)**:
