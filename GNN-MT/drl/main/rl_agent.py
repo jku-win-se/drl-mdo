@@ -17,7 +17,6 @@ def sample_trajectories(pallete, args, run_id):
     """Run ``args.infer`` with the checkpoint ``args.ac_model``."""
     print(f"Inference ({args.infer})", flush=True)
     hp = Hyperparams.from_dict(args.hyperparams)
-    pallete.masking = hp.masking
     run_inference(
         args.infer,
         args.ac_model,
@@ -28,12 +27,14 @@ def sample_trajectories(pallete, args, run_id):
         args.port,
         run_id,
         env_groups=args.env_groups,
-        masking=hp.masking,
+        # Only an explicit setting overrides the one the policy was trained with.
+        masking=hp.masking if "masking" in args.hyperparams else None,
         time_scale=hp.time_scale,
         num_solutions=args.num_solutions,
         converge_patience=args.converge_patience,
         num_batches=args.num_batches,
         fe_budget=args.fe_budget,
+        step_budget=args.step_budget,
         min_fes=args.min_fes,
         batch_patience=args.batch_patience,
     )

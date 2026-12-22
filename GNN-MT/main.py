@@ -281,6 +281,12 @@ if __name__ == "__main__":
         "N of this many FEs (0: off). final_model.pth always holds the policy after the last update.",
     )
     parser.add_argument(
+        "--checkpoint_steps",
+        type=int,
+        default=0,
+        help="Like --checkpoint_fes, but at multiples N of this many environment steps, as ac_step<N>.pth.",
+    )
+    parser.add_argument(
         "--final_eval",
         choices=["none", "val", "test", "both"],
         default="none",
@@ -323,6 +329,13 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--fes", type=int, default=1, help="Training budget in fitness evaluations"
+    )
+    parser.add_argument(
+        "--env_steps",
+        type=int,
+        default=None,
+        help="Training budget in environment steps, instead of --fes: every attempted action counts, "
+        "also one that cannot be applied, which is no fitness evaluation.",
     )
     parser.add_argument(
         "--partial_trajectories",
@@ -370,6 +383,13 @@ if __name__ == "__main__":
         type=int,
         default=None,
         help="--infer batches: stop on a model after the first batch that reaches this many FEs.",
+    )
+    parser.add_argument(
+        "--step_budget",
+        type=int,
+        default=None,
+        help="--infer batches: stop on a model after the first batch that reaches this many "
+        "environment steps, counting actions that cannot be applied.",
     )
     parser.add_argument(
         "--batch_patience",

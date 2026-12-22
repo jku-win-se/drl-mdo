@@ -222,7 +222,7 @@ class TrainLogger:
             for row in self._checkpoint_rows:
                 writer.writerow({**row, "is_best": row is best_row})
 
-    def write_runtimes(self, training_seconds, validation_seconds, iterations, fes, final_eval):
+    def write_runtimes(self, training_seconds, validation_seconds, iterations, fes, env_steps, final_eval):
         """Written last, so its presence marks the seed as complete."""
         runtimes = {
             "training_seconds": training_seconds,
@@ -230,6 +230,7 @@ class TrainLogger:
             "mask_seconds": pop_mask_seconds(),
             "iterations": iterations,
             "fes": fes,
+            "env_steps": env_steps,
             "final_eval": final_eval,
             "hardware": hardware(),
         }

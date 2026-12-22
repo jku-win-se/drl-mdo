@@ -239,6 +239,37 @@ python $A/train_reward_over_fes.py --runs $R/rq2pilot-$c-* --metric episode_impr
 
 **Decide:** curves flat by 500k FEs, so all RQ2 runs train 500k FEs; otherwise 1M. See the header of `rq2_pilot.sh`.
 
+## RQ4: action masking (10 seeds, 1M environment steps)
+
+What do the masks contribute, and does a policy trained with them depend on them? On the smallest and largest instance of CRA and SLB, policies trained with and without masks each sample the instance with and without masks:
+
+| | Sampled with masks | Sampled without masks |
+| --- | --- | --- |
+| **Trained with masks** (the RQ2 policies) | A | B |
+| **Trained without masks** | C | D |
+
+A–D is the overall effect of masking, A–B how much a policy trained with masks depends on them, B–D whether training without masks teaches the constraints, and A–C the effect on what was learned, with sampling held equal.
+
+Only the unmasked policies are trained (4 instances x 10 seeds), with RQ2's settings and matched datasets. Budgets count environment steps: an action that cannot be applied costs a step but is no FE. Every cell samples until the instance's RQ2 budget B in steps. Needs RQ2's run folders with `final_model.pth`.
+
+```sh
+SMOKE=1 experiments/rq4.sh slb   # optional: 1 seed, 10k steps, to check a machine
+experiments/rq4.sh               # cra, slb, one after another
+```
+
+**Produces:** `$R/rq4unmasked-$c-<instance>/<seed>-<ts>/`, and `sampling_curve/rq4-masking-{on,off}/` in these and the `rq2matched-$c-<instance>` run folders.
+
+**Analyze** (HV on RQ2's scale, so `evaluation/results/rq2/<case>/<instance>/hv.json` must exist):
+
+```sh
+python $A/rq4_masking.py --out evaluation/results/rq4
+python $A/train_reward_over_fes.py --runs $R/rq2matched-$c-<instance> $R/rq4unmasked-$c-<instance> --smooth 10 --out evaluation/results/rq4/$c   # x-axis: updates of 2,000 steps
+```
+
+**Gives:** `rq4_cells.csv/.tex` (HV and share of valid actions), `rq4_tests.csv/.tex` (tests and A12), `rq4_failures.csv/.tex` (why actions failed: the first violated constraint) and `rq4_per_run.csv`.
+
+**SP is left out:** its masks also hide moves that could be applied, until every item is assigned. The policies need this to reach feasible plans, so there masking does more than avoid invalid actions.
+
 ## RQ3: generalization (30 seeds, a new dataset per seed)
 
 | Dataset | CRA features | SLB stacks | SP items | Benchmarks in range |

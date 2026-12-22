@@ -21,9 +21,10 @@ run_training() {
 }
 
 # run_inference CASE CHECKPOINT MODE SEED LABEL [PORT] [NUM_SOLUTIONS] [ENV_GROUPS] [NUM_BATCHES] [FE_BUDGET]
-#             [MIN_FES] [BATCH_PATIENCE]
+#             [MIN_FES] [BATCH_PATIENCE] [MASKING] [STEP_BUDGET]
 #   MODE        one-per-model | fixed-count | until-converged | max-likelihood | batches
 #   CHECKPOINT  ac_*.pth or best_model.pth, absolute or relative to $AGENT_ROOT/models/rl
+#   MASKING     True | False; empty: as the policy was trained
 #   LABEL       output group: solutions go to <runs dir>/sampled_solutions/LABEL/...
 run_inference() {
   local case="$1"
@@ -38,6 +39,8 @@ run_inference() {
   local fe_budget="${10:-}"
   local min_fes="${11:-}"
   local batch_patience="${12:-}"
+  local masking="${13:-}"
+  local step_budget="${14:-}"
 
   [[ "$checkpoint" = /* ]] || checkpoint="${AGENT_ROOT}/models/rl/$checkpoint"
   local model_path="models/rl/$case/$label"
@@ -49,6 +52,8 @@ run_inference() {
   [[ -n "$min_fes" ]] && mode_args+=(--min_fes "$min_fes")
   [[ -n "$batch_patience" ]] && mode_args+=(--batch_patience "$batch_patience")
 
+  [[ -n "$step_budget" ]] && mode_args+=(--step_budget "$step_budget")
+
   echo "mode: $mode${num_solutions:+ ($num_solutions solutions)}"
   echo "checkpoint: $checkpoint"
   echo "seed: $seed | port: $port | env groups: $env_groups"
@@ -57,7 +62,7 @@ run_inference() {
   CUBLAS_WORKSPACE_CONFIG=:4096:8 "$CONDA_ENV/bin/python" "${AGENT_ROOT}/main.py" \
     "${mode_args[@]}" \
     --seed "$seed" \
-    --hyperparams "" \
+    --hyperparams "${masking:+masking=$masking}" \
     --wandb_config "dir=$case group=$label" \
     --model_path "${AGENT_ROOT}/${model_path}" \
     --ac_model "$checkpoint" \

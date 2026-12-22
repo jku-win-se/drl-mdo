@@ -93,4 +93,6 @@ run_policy.sh \
   (--policy-dir <experiment_name> | --checkpoint <file>)
 ```
 
+Policies sample with the masking setting they were trained with (`masking` in `model_config.json`; runs without that entry count as masked). `--masking off` samples without masks, also from a policy trained with them, and `--masking on` with them. Either adds `-masking-off` or `-masking-on` to the output label. `runtimes.json` (batches) and `sequence.json` (one episode per model) hold the number of actions and of invalid ones.
+
 Run `run_policy.sh --help` for the modes and options.

@@ -202,6 +202,7 @@ class RolloutCollector:
         self._episode_lengths = np.zeros(self.num_envs, dtype=np.int32)
         self._steps_seen = 0
         self._steps_invalid = 0
+        self.env_steps = 0  # Actions attempted since the start of training, applicable or not.
 
     def collect(self, full_episodes):
         """One rollout: fixed-length segments, or only the transitions of finished episodes."""
@@ -379,6 +380,7 @@ class RolloutCollector:
         model = int(self.env.step_models[i])
         info = self.env.step_infos[i]
         self._steps_seen += 1
+        self.env_steps += 1
         if info and info.get("invalid"):
             self._steps_invalid += 1
 

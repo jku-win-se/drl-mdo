@@ -240,7 +240,8 @@ class PPO:
             self.c_optim = Adam(self.ac.value_parameters(), lr=self.hp.lr, eps=1e-5)
 
     def learn(self, total_timesteps):
-        """Train until ``total_timesteps`` fitness evaluations or convergence, then run the final evaluation."""
+        """Train until ``total_timesteps`` fitness evaluations (or ``--env_steps`` environment steps, if
+        given) or convergence, then run the final evaluation."""
         print(
             f"Learning... {self.n_steps} steps per environment, "
             f"{self.timesteps_per_batch} transitions per batch, "
@@ -249,7 +250,7 @@ class PPO:
             flush=True,
         )
         t_so_far = 0  # Fitness evaluations so far
-        self._next_fe_checkpoint = self.args.checkpoint_fes
+        self._next_checkpoint = {"fe": self.args.checkpoint_fes, "step": self.args.checkpoint_steps}
         e_so_far = 0  # Episodes so far
         i_so_far = 0  # Iterations so far
         t_start = time.perf_counter()
@@ -261,7 +262,12 @@ class PPO:
             eval_log = self._validate(0, 0)
             self.train_log.flush_eval_log(0, 0)
 
-        while t_so_far < total_timesteps:
+        def budget_left():
+            if self.args.env_steps:
+                return self.collector.env_steps < self.args.env_steps
+            return t_so_far < total_timesteps
+
+        while budget_left():
             t_rollout = time.perf_counter()
             print(
                 "Using truncated rollouts!"
@@ -284,7 +290,8 @@ class PPO:
             self._update(batch)
             metrics["update_seconds"] = time.perf_counter() - t_update
 
-            self._save_fe_checkpoints(t_so_far)
+            self._save_budget_checkpoints("fe", self.args.checkpoint_fes, t_so_far)
+            self._save_budget_checkpoints("step", self.args.checkpoint_steps, self.collector.env_steps)
             eval_log = None
             if self.validating and i_so_far % self.eval_interval == 0:
                 eval_log = self._validate(i_so_far, t_so_far)
@@ -299,22 +306,22 @@ class PPO:
 
             self.train_log.summarize_iteration()
             self.train_log.write_train_log(
-                i_so_far, t_so_far, self.reward_norm.take_stats(), self.collector.take_step_stats()
+                i_so_far, t_so_far, self.reward_norm.take_stats(), self.collector.take_step_stats(),
+                {"env_steps": self.collector.env_steps},
             )
             self.train_log.log_histograms(self.ac, i_so_far)
 
         print(f"Training finished after {i_so_far} iterations ({t_so_far} timesteps)", flush=True)
         self._finish_training(i_so_far, t_so_far, t_start, eval_log)
 
-    def _save_fe_checkpoints(self, fes):
-        """Store the policy as ac_fe<mark>.pth after the first update that reaches each multiple of
-        --checkpoint_fes; the update that crosses several marks stores one file per mark."""
-        every = self.args.checkpoint_fes
-        while every > 0 and fes >= self._next_fe_checkpoint:
-            mark = self._next_fe_checkpoint
-            torch.save(self.ac.state_dict(), os.path.join(self.args.model_path, f"ac_fe{mark}.pth"))
-            print(f"Checkpoint ac_fe{mark}.pth at {fes} FEs", flush=True)
-            self._next_fe_checkpoint += every
+    def _save_budget_checkpoints(self, unit, every, used):
+        """Store the policy as ac_<unit><mark>.pth after the first update that reaches each multiple of
+        ``every`` FEs or environment steps (0: off); the update that crosses several marks stores one file per mark."""
+        while every > 0 and used >= self._next_checkpoint[unit]:
+            mark = self._next_checkpoint[unit]
+            torch.save(self.ac.state_dict(), os.path.join(self.args.model_path, f"ac_{unit}{mark}.pth"))
+            print(f"Checkpoint ac_{unit}{mark}.pth at {used} {unit}s", flush=True)
+            self._next_checkpoint[unit] += every
 
     def _save_reward_scales(self):
         """Store the final reward scale statistics of a reward setting next to final_model.pth."""
@@ -348,7 +355,7 @@ class PPO:
         self.env.post_training()
         self.env.close()
         self.train_log.write_runtimes(
-            training_seconds, self.time_validation, iterations, fes, self.final_runtimes
+            training_seconds, self.time_validation, iterations, fes, self.collector.env_steps, self.final_runtimes
         )
 
     def _update(self, batch):

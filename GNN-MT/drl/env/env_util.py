@@ -295,3 +295,52 @@ def eval_nodes_condition(node_attr, condition):
     if torch.is_tensor(node_attr):
         node_attr = node_attr.detach().cpu().numpy()
     return torch.from_numpy(eval_nodes_condition_np(node_attr, condition))
+
+
+# In the order failure_reason checks them.
+FAILURE_REASONS = ("node_type", "attribute", "same_node", "relation", "value", "other")
+
+
+def failure_reason(data, action, pallete):
+    """The first constraint of the case config that an action the server rejected violates.
+
+    ``data`` is the observation the action was chosen on. node_type: a node of the wrong type.
+    attribute: a node attribute condition. same_node: one node in two slots. relation: a relation
+    the node must (not) have, in general or to the node of the previous slot. value: a value beyond
+    a node attribute that bounds it. other: none of these, e.g. a condition of the rule itself.
+    """
+    rule = int(action[0].item())
+    num_nodes = pallete.get_num_node_params_for_action(rule)
+    nodes = [int(n) for n in action[1][0][:num_nodes]] if action[1] is not None else []
+    if any(n < 0 for n in nodes):
+        return "other"  # With masks: no legal node was left for a slot.
+    features = data.x.cpu().numpy()
+    src, dst = data.edge_index.cpu().numpy()
+    labels = data.edge_attr.view(-1).cpu().numpy()
+    column = {name: i + 1 for i, name in enumerate(pallete.additional_node_atts)}
+
+    if any(features[n, 0] not in pallete.get_valid_node_types(rule, i) for i, n in enumerate(nodes)):
+        return "node_type"
+    for i, n in enumerate(nodes):
+        for name, condition in pallete.get_attr_conditions(rule, i).items():
+            if not eval_nodes_condition_np(features[[n], column[name]], condition).all():
+                return "attribute"
+    if len(set(nodes)) < len(nodes):
+        return "same_node"
+    for i, n in enumerate(nodes):
+        types = pallete.get_required_and_forbidden_types(rule, i)
+        if types and not get_potential_targets_by_inout_dependency_np(src, dst, labels, len(features), types)[n]:
+            return "relation"
+        if i > 0:
+            linked = set(labels[(src == nodes[i - 1]) & (dst == n)].tolist())
+            if pallete.has_relation_dependency(rule, i) and pallete.get_relation_dependency(rule, i) not in linked:
+                return "relation"
+            if pallete.has_relation_restriction(rule, i) and pallete.get_relation_restriction(rule, i) in linked:
+                return "relation"
+    for i in range(pallete.get_num_value_params_for_action(rule)):
+        value = np.array([int(torch.round(action[2][0][0][i]).item())])
+        for slot, condition in pallete.get_node_attr_conditions(rule, i).items():
+            for name, op in condition.items():
+                if not eval_nodes_condition_np(value, {op: features[nodes[int(slot)], column[name]]}).all():
+                    return "value"
+    return "other"

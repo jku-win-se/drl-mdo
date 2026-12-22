@@ -14,7 +14,7 @@ from drl.neural_model.gnn_predictor import (
     LOGIT_MASK,
     SeparateEncoderAC,
     SharedEncoderAC,
-    disable_relation_masks,
+    disable_decoder_masks,
 )
 
 TFAction = namedtuple("TForceAction", ["action", "nodes", "nodes_dim_mask", "values"])
@@ -26,6 +26,7 @@ ENCODERS = {"shared": SharedEncoderAC, "separate": SeparateEncoderAC}
 def model_config(hp, hidden_dim, time_feat_dim, time_scale):
     """What it takes to rebuild the network, stored next to every checkpoint."""
     return {
+        "masking": hp.masking,
         "encoder_residual": hp.encoder_residual,
         "node_global_context": hp.node_global_context,
         "slot_embedding": hp.slot_embedding,
@@ -59,6 +60,11 @@ def model_config(hp, hidden_dim, time_feat_dim, time_scale):
 def read_model_config(directory):
     with open(os.path.join(directory, MODEL_CONFIG_FILE), "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def trained_with_masking(config):
+    """Whether the policy of a model config was trained with masks; older configs do not say, and were."""
+    return as_bool(config.get("masking"), True)
 
 
 def write_model_config(directory, config):
@@ -236,7 +242,7 @@ class Policy:
             time_feat_dim=int(config["time_feat_dim"]),
         ).to(device)
         if not masking:
-            disable_relation_masks(ac)
+            disable_decoder_masks(ac)
         return cls(ac, device)
 
     @classmethod

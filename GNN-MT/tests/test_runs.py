@@ -450,6 +450,66 @@ class RunTests(unittest.TestCase):
         means = [float(r["mean"]) for r in rows]
         self.assertEqual(means, sorted(means))  # An archive never loses HV, also on average.
 
+    def sample(self, checkpoint, *flags):
+        result = subprocess.run(
+            ["bash", os.path.join(ROOT, "run_policy.sh"), "--case", "slb", "--checkpoint", checkpoint,
+             "--models", f"{self.dataset}/test", *flags],
+            capture_output=True, text=True, env=ENV, cwd=ROOT,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-1500:] + result.stdout[-1500:])
+        return result.stdout
+
+    def test_sampling_follows_the_training_masking_unless_overridden(self):
+        train("slb", "unmasked", *base_flags(fes=100, hp=f"{HP} masking=False"), *self.paths)
+        unmasked = os.path.join(run_dirs("slb", "unmasked")[0], "best_model.pth")
+        masked = os.path.join(self.seed42(), "best_model.pth")
+        batches = ("--mode", "batches", "--n-batches", "1", "--n-envs", "2", "--label", "m")
+        for checkpoint, flags, folder, setting in (
+            (masked, (), "m", "on"),
+            (masked, ("--masking", "off"), "m-masking-off", "off"),
+            (unmasked, (), "m", "off"),
+            (unmasked, ("--masking", "on"), "m-masking-on", "on"),
+        ):
+            self.assertIn(f"Masking {setting}", self.sample(checkpoint, *batches, *flags))
+            with open(os.path.join(os.path.dirname(checkpoint), "sampling_curve", folder, "runtimes.json")) as f:
+                models = json.load(f).values()
+            for times in models:
+                if setting == "off":  # Every action is a step, and only valid ones are FEs.
+                    self.assertEqual(times["fes"], times["actions"] - times["invalid_actions"])
+                    self.assertGreater(times["invalid_actions"], 0)
+
+        self.sample(masked, "--mode", "one-per-model", "--masking", "off")
+        sequences = glob.glob(os.path.join(os.path.dirname(self.seed42()), "sampled_solutions", "test",
+                                           "one-per-model-masking-off", "*", "*", "sequence.json"))
+        self.assertEqual(len(sequences), 2)
+        for path in sequences:
+            with open(path) as f:
+                sequence = json.load(f)
+            self.assertIs(sequence["masking"], False)
+            self.assertEqual(sequence["length"], sequence["actions"])
+            self.assertEqual(len(sequence["steps"]), sequence["actions"] - sequence["invalid_actions"])
+
+    def test_step_budgets_count_invalid_actions(self):
+        train("slb", "steps", *base_flags(fes=10**6, hp=f"{HP} masking=False"), "--steps", "200", "--checkpoint-steps", "100",
+              "--train-path", f"{self.dataset}/train-4")
+        run = run_dirs("slb", "steps")[0]
+        with open(os.path.join(run, "runtimes.json")) as f:
+            times = json.load(f)
+        self.assertGreaterEqual(times["env_steps"], 200)
+        self.assertTrue(all(os.path.exists(os.path.join(run, f"ac_step{n}.pth")) for n in (100, 200)))
+        self.assertEqual(glob.glob(os.path.join(run, "ac_fe*")), [])
+        self.assertLess(times["env_steps"], 300)  # Two envs of 25 steps per rollout.
+        self.assertLess(times["fes"], times["env_steps"])
+        self.sample(os.path.join(run, "final_model.pth"), "--mode", "batches", "--steps", "100", "--n-envs", "2",
+                    "--label", "steps")
+        with open(os.path.join(run, "sampling_curve", "steps", "runtimes.json")) as f:
+            for sampled in json.load(f).values():
+                self.assertEqual(sampled["stopped_by"], "step_budget")
+                self.assertGreaterEqual(sampled["actions"], 100)
+                self.assertLess(sampled["actions"] - sampled["batch_actions"][-1], 100)
+                self.assertEqual(sum(sampled["batch_actions"]), sampled["actions"])
+                self.assertEqual(sum(sampled["failure_reasons"].values()), sampled["invalid_actions"])
+
     def test_second_launch_is_refused(self):
         with socket.socket() as listener:
             listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

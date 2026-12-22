@@ -8,6 +8,9 @@
 # --ac-model starts training from that checkpoint's weights (fresh optimizer and reward normalizer).
 # --checkpoint-fes N also stores the policy as ac_fe<k*N>.pth once training reaches each multiple of N
 # FEs; final_model.pth always holds the policy after the last update.
+# --steps N trains for N environment steps instead of --fes: every attempted action counts, also one that
+# cannot be applied. For comparisons without masking, where invalid actions cost steps but no FEs.
+# --checkpoint-steps N does the same at multiples of N environment steps, as ac_step<k*N>.pth.
 # --env-groups 2 splits the envs into two halves that are stepped alternately, so the server steps one
 # half while the policy infers actions for the other.
 
@@ -52,6 +55,7 @@ while [[ "$#" -gt 0 ]]; do
     --run) RUN="$2"; shift ;;
     --experiment-name) EXPERIMENT_NAME="$2"; shift ;;
     --fes) FES="$2"; shift ;;
+    --steps) PY_FLAGS+=(--env_steps "$2"); shift ;;
     --n-envs) N_ENVS="$2"; shift ;;
     --hyperparams) HYPERPARAMS="$2"; shift ;;
     --train-path) TRAIN_PATH="$2"; shift ;;
@@ -68,6 +72,7 @@ while [[ "$#" -gt 0 ]]; do
     --final-policy) PY_FLAGS+=(--final_policy "$2"); shift ;;
     --keep-checkpoints) PY_FLAGS+=(--keep_checkpoints "$2"); shift ;;
     --checkpoint-fes) PY_FLAGS+=(--checkpoint_fes "$2"); shift ;;
+    --checkpoint-steps) PY_FLAGS+=(--checkpoint_steps "$2"); shift ;;
     --ac-model) PY_FLAGS+=(--ac_model "$2"); shift ;;
     --env-groups) PY_FLAGS+=(--env_groups "$2"); shift ;;
     --allow-train-as-test) ALLOW_TRAIN_AS_TEST=1 ;;

@@ -19,14 +19,17 @@ import torch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "evaluation", "scripts"))
 
 import analysis_common as common  # noqa: E402
+from drl.env.env_util import failure_reason  # noqa: E402
 from drl.main.hyperparams import Hyperparams  # noqa: E402
 from drl.main.inference import (  # noqa: E402
+    BatchStop,
     FixedEpisodeCount,
     OneEpisodePerEnv,
     ParetoArchive,
     UntilNoImprovement,
     isolated_rng,
 )
+from drl.main.policy import Policy, model_config, trained_with_masking  # noqa: E402
 from drl.main.reward_norm import ObjectiveReward, RewardNormalizer, size_bin, size_bin_edges  # noqa: E402
 from drl.main.rollout import (  # noqa: E402
     RolloutCollector,
@@ -36,6 +39,8 @@ from drl.main.rollout import (  # noqa: E402
 )
 from drl.neural_model.early_stopping import EarlyStopping  # noqa: E402
 from drl.utils.episode_stats import EpisodeStats  # noqa: E402
+from drl.utils.pallete import Pallete  # noqa: E402
+from main import CASE_FILES, Config  # noqa: E402
 
 
 class RewardNormalizationTests(unittest.TestCase):
@@ -415,6 +420,7 @@ class RolloutTests(unittest.TestCase):
         self.record(collector, rollout, False, next_obs=None)
         self.assertEqual(collector.take_step_stats()["invalid_action_share"], 1.0)
         self.assertEqual(collector.take_step_stats()["invalid_action_share"], 0.0)
+        self.assertEqual(collector.env_steps, 1)  # The step budget is never reset.
 
     def test_group_overshoots_until_a_failing_env_catches_up(self):
         # Env 1's first 9 actions fail, its 10th ends the episode (the server's retry cap), stored as
@@ -540,6 +546,11 @@ class InferenceTests(unittest.TestCase):
         patient.on_episode_end(False)
         self.assertTrue(patient.stopped)
 
+    def test_step_budget_stops_without_any_fe(self):
+        stop = BatchStop(step_budget=100)
+        self.assertIsNone(stop.after_batch(0, False, steps=60))
+        self.assertEqual(stop.after_batch(0, False, steps=120), "step_budget")
+
     def test_isolated_rng_repeats_and_leaves_the_outer_stream_alone(self):
         torch.manual_seed(1)
         expected = torch.rand(2)
@@ -550,6 +561,50 @@ class InferenceTests(unittest.TestCase):
             second = torch.rand(1)
         self.assertEqual(first.item(), second.item())
         self.assertTrue(torch.equal(torch.rand(2), expected))
+
+
+class MaskingTests(unittest.TestCase):
+    """slb: the amount is bounded by the load of the source stack, but only with masking."""
+
+    def policy(self, masking):
+        root = os.path.join(os.path.dirname(__file__), "..")
+        case_config, metamodel, root_object = CASE_FILES["slb"]
+        with open(os.path.join(root, case_config)) as f:
+            conf = json.loads(f.read(), object_hook=lambda d: Config(**d) if "maxNodeParams" in d else d)
+        pallete = Pallete(os.path.join(root, metamodel), root_object, conf=conf)
+        config = json.loads(json.dumps(model_config(Hyperparams(masking=masking), 16, 0, 0.0)))
+        return config, Policy.create(config, pallete, "cpu", trained_with_masking(config))
+
+    def largest_amount(self, policy, load):
+        node_types = torch.tensor([[0.0, load], [0.0, load]])
+        one = torch.tensor([0])
+        return policy.ac.actor.value_decoder._scale_values(
+            torch.tensor([1.0]), one, 0, torch.tensor([[0, 1]]), node_types, one, torch.tensor([2])
+        ).item()
+
+    def test_masking_off_drops_the_load_bound_and_keeps_the_range(self):
+        self.assertEqual(self.largest_amount(self.policy(True)[1], 7.0), 7.0)
+        self.assertEqual(self.largest_amount(self.policy(False)[1], 7.0), 50.0)
+
+    def test_failure_reasons_name_the_first_violated_constraint(self):
+        pallete = self.policy(True)[1].ac.pallete
+        stack, left = pallete.dic_nodes["Stack"], pallete.dic_edges["left"]
+        # Stacks 0 (load 5), 1 (load 0) and 2 (load 5), and 3 of another type. The left neighbour of 0 is 1.
+        data = types.SimpleNamespace(
+            x=torch.tensor([[stack, 5.0], [stack, 0.0], [stack, 5.0], [99, 0.0]]),
+            edge_index=torch.tensor([[0], [1]]), edge_attr=torch.tensor([[left]]),
+        )
+        for source, target, amount, reason in (
+            (0, 3, 1, "node_type"), (1, 0, 1, "attribute"), (0, 0, 1, "same_node"), (0, 2, 1, "relation"),
+            (0, 1, 6, "value"), (0, 1, 5, "other"), (0, -1, 1, "other"),
+        ):
+            action = (torch.tensor(0), torch.tensor([[source, target]]), (torch.tensor([[float(amount)]]), None))
+            self.assertEqual(failure_reason(data, action, pallete), reason, (source, target, amount))
+
+    def test_model_config_keeps_the_training_setting(self):
+        for masking in (True, False):
+            self.assertIs(trained_with_masking(self.policy(masking)[0]), masking)
+        self.assertTrue(trained_with_masking({}))  # Configs from before the entry existed.
 
 
 class HyperparamsTests(unittest.TestCase):

@@ -10,8 +10,9 @@ usage() {
 Usage:
   run_policy.sh --case CASE --models PATH --mode MODE
                 (--policy-dir DIR [--checkpoint-name NAME] | --checkpoint FILE)
-                [--n-solutions N] [--n-batches B] [--fes F] [--n-envs N] [--env-groups N] [--seed S]
+                [--n-solutions N] [--n-batches B] [--fes F] [--steps S] [--n-envs N] [--env-groups N] [--seed S]
                 [--port P] [--label NAME] [--patience P [--min-fes M]]
+                [--masking on|off]
 
 Modes:
   one-per-model    One stochastic episode per model. All models of PATH run in one batch.
@@ -37,6 +38,9 @@ Options:
   --n-batches B        Batches per model for batches.
   --fes F              batches: stop on a model after the first batch that reaches F FEs
                        (with --n-batches as a cap, or alone).
+  --steps S            batches: stop on a model after the first batch that reaches S
+                       environment steps. Counts every attempted action, also one that
+                       cannot be applied, so runs with and without masking get equal budgets.
   --patience P         batches: also stop on a model after the first batch that reaches
                        --min-fes FEs while the last P batches added nothing to the archive.
                        --fes F (or --n-batches) stays the cap. runtimes.json records per
@@ -45,6 +49,12 @@ Options:
                        (default 0). Batches before M count towards the P. The archive is
                        logged per batch, so the archive at M (a fixed budget) can be read off.
   --label NAME         Output label for batches (default: the models folder's name).
+  --masking on|off     Sample with or without action masking (default: as the policy was
+                       trained). Adds -masking-on or -masking-off to the output label, so
+                       the results stay apart from those of the default. Without masking,
+                       an action that cannot be applied costs a step, but no FE. With
+                       --fes and no --n-batches, a model then also stops after a batch
+                       without any FE (stopped_by: no_fe).
   --n-envs N           Parallel envs for fixed-count / until-converged / batches (default 10).
   --env-groups N       Env groups whose inference overlaps Java stepping (default 1).
   --seed S             Sampling seed (default: the seed of the checkpoint's run folder).
@@ -70,11 +80,14 @@ N_BATCHES=""
 PATIENCE=""
 MIN_FES=""
 FES=""
+STEPS=""
 LABEL=""
+MASKING=""
+MASKING_SUFFIX=""
 N_ENVS=10
 ENV_GROUPS=1
 SEED=""
-PORT=8000
+POLICY_PORT=8000  # Not PORT: java_environment_server.sh resets that one.
 
 while [[ "$#" -gt 0 ]]; do
   case $1 in
@@ -87,13 +100,15 @@ while [[ "$#" -gt 0 ]]; do
     --n-solutions) N_SOLUTIONS="$2"; shift ;;
     --n-batches) N_BATCHES="$2"; shift ;;
     --fes) FES="$2"; shift ;;
+    --steps) STEPS="$2"; shift ;;
     --patience) PATIENCE="$2"; shift ;;
     --min-fes) MIN_FES="$2"; shift ;;
     --label) LABEL="$2"; shift ;;
+    --masking) MASKING="$2"; shift ;;
     --n-envs) N_ENVS="$2"; shift ;;
     --env-groups) ENV_GROUPS="$2"; shift ;;
     --seed) SEED="$2"; shift ;;
-    --port) PORT="$2"; shift ;;
+    --port) POLICY_PORT="$2"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown parameter: $1" >&2; usage >&2; exit 1 ;;
   esac
@@ -113,8 +128,8 @@ case "$MODE" in
   "") fail "--mode is required" ;;
   *) fail "unknown mode '$MODE'" ;;
 esac
-if [[ "$MODE" == "batches" ]] && ! [[ "$N_BATCHES" =~ ^[1-9][0-9]*$ || "$FES" =~ ^[1-9][0-9]*$ ]]; then
-  fail "batches needs --n-batches B or --fes F, positive"
+if [[ "$MODE" == "batches" ]] && ! [[ "$N_BATCHES" =~ ^[1-9][0-9]*$ || "$FES" =~ ^[1-9][0-9]*$ || "$STEPS" =~ ^[1-9][0-9]*$ ]]; then
+  fail "batches needs --n-batches B, --fes F or --steps S, positive"
 fi
 if [[ -n "$PATIENCE$MIN_FES" ]]; then
   [[ "$MODE" == "batches" ]] || fail "--patience and --min-fes are for batches"
@@ -128,6 +143,13 @@ fi
 if [[ "$MODE" == "fixed-count" ]] && ! [[ "$N_SOLUTIONS" =~ ^[1-9][0-9]*$ ]]; then
   fail "fixed-count needs --n-solutions N with N >= 1"
 fi
+
+case "$MASKING" in
+  "") ;;
+  on) MASKING=True MASKING_SUFFIX="-masking-on" ;;
+  off) MASKING=False MASKING_SUFFIX="-masking-off" ;;
+  *) fail "--masking must be on or off" ;;
+esac
 
 if [[ ! -f "$SCRIPT_DIR/.env" ]]; then
   echo "Error: .env not found in $SCRIPT_DIR" >&2
@@ -172,6 +194,8 @@ else
   MODELS_LABEL=$(basename "$MODELS_DIR")
 fi
 
+BATCHES_LABEL="${LABEL:-$MODELS_LABEL}$MASKING_SUFFIX"
+
 server_out() {
   echo "$CASE/generalization/$1"
 }
@@ -186,17 +210,17 @@ sample_with_checkpoint() {
       # One env per model, all models in one batch.
       local num_models
       num_models=$(model_names | wc -l)
-      start_server "$CASE" "$num_models" "$MODELS" NONE NONE "$(server_out "$MODELS_LABEL")" "$PORT"
+      start_server "$CASE" "$num_models" "$MODELS" NONE NONE "$(server_out "$MODELS_LABEL")" "$POLICY_PORT"
       run_inference "$CASE" "$checkpoint" "$MODE" \
-        "$seed" "$MODELS_LABEL/$MODE" "$PORT" "" "$ENV_GROUPS" || { cleanup; fail "sampling failed"; }
+        "$seed" "$MODELS_LABEL/$MODE$MASKING_SUFFIX" "$POLICY_PORT" "" "$ENV_GROUPS" "" "" "" "" "$MASKING" || { cleanup; fail "sampling failed"; }
       cleanup
       ;;
     batches)
       # N_ENVS envs in total, pointed at one model at a time.
-      start_server "$CASE" "$N_ENVS" "$MODELS" NONE NONE "$(server_out "$MODELS_LABEL")" "$PORT" 1 cycle
+      start_server "$CASE" "$N_ENVS" "$MODELS" NONE NONE "$(server_out "$MODELS_LABEL")" "$POLICY_PORT" 1 cycle
       run_inference "$CASE" "$checkpoint" "$MODE" \
-        "$seed" "${LABEL:-$MODELS_LABEL}" "$PORT" "" "$ENV_GROUPS" "$N_BATCHES" "$FES" \
-        "$MIN_FES" "$PATIENCE" || { cleanup; fail "sampling failed"; }
+        "$seed" "$BATCHES_LABEL" "$POLICY_PORT" "" "$ENV_GROUPS" "$N_BATCHES" "$FES" \
+        "$MIN_FES" "$PATIENCE" "$MASKING" "$STEPS" || { cleanup; fail "sampling failed"; }
       cleanup
       ;;
     fixed-count|until-converged)
@@ -208,11 +232,12 @@ sample_with_checkpoint() {
         else
           label="$name/until-converged"
         fi
+        label+="$MASKING_SUFFIX"
         local model="$MODELS"
         [[ -f "$MODELS_ABS" ]] || model="$MODELS_DIR/$name.xmi"
-        start_server "$CASE" "$N_ENVS" "$model" NONE NONE "$(server_out "$name")" "$PORT"
+        start_server "$CASE" "$N_ENVS" "$model" NONE NONE "$(server_out "$name")" "$POLICY_PORT"
         run_inference "$CASE" "$checkpoint" "$MODE" \
-          "$seed" "$label" "$PORT" "$N_SOLUTIONS" "$ENV_GROUPS" || { cleanup; fail "sampling failed"; }
+          "$seed" "$label" "$POLICY_PORT" "$N_SOLUTIONS" "$ENV_GROUPS" "" "" "" "" "$MASKING" || { cleanup; fail "sampling failed"; }
         cleanup
       done
       ;;
@@ -243,8 +268,8 @@ for subdir in "$POLICY_ROOT"/*/; do
     echo "Skipping $subdir_name: no $CHECKPOINT_NAME" >&2
     continue
   fi
-  if [[ "$MODE" == "batches" && -f "$subdir/sampling_curve/${LABEL:-$MODELS_LABEL}/runtimes.json" ]]; then
-    echo "Skipping $subdir_name: sampling ${LABEL:-$MODELS_LABEL} already complete"
+  if [[ "$MODE" == "batches" && -f "$subdir/sampling_curve/$BATCHES_LABEL/runtimes.json" ]]; then
+    echo "Skipping $subdir_name: sampling $BATCHES_LABEL already complete"
     continue
   fi
   run_seed="${subdir_name%%-*}"

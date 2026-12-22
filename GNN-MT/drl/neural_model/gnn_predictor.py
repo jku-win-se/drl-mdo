@@ -262,12 +262,15 @@ def draw(dist, greedy):
     return dist.sample()
 
 
-def disable_relation_masks(module):
-    """Stop every node decoder below ``module`` from masking by relations to earlier slots."""
+def disable_decoder_masks(module):
+    """Drop the constraints the decoders below ``module`` apply themselves: relations to earlier
+    node slots, and node attributes that bound a value parameter (its static range stays)."""
     for submodule in module.modules():
         if hasattr(submodule, "slot_has_dependency"):
             submodule.slot_has_dependency = [False] * len(submodule.slot_has_dependency)
             submodule.slot_has_restriction = [False] * len(submodule.slot_has_restriction)
+        if hasattr(submodule, "val_cond_op"):
+            submodule.val_cond_op = submodule.val_cond_op[..., :0]
 
 
 def set_greedy_decoding(module, greedy):
