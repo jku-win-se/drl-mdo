@@ -125,8 +125,8 @@ class BatchedRemoteEnv:
             "edgeTypes": edge_types,
             "idAttribute": self.pallete.get_node_id_attr_name(),
             "numericAttributes": list(self.pallete.additional_node_atts or []),
-            # Without masks an unusable action is the policy's mistake: it costs a step.
-            "invalidActionCostsStep": not getattr(self.pallete, "masking", True),
+            # Without node masks an unusable action is the policy's mistake, with noop its choice: it costs a step.
+            "invalidActionCostsStep": getattr(self.pallete, "masking", True) is not True,
         }
 
     def store_reset_observations(self, results):

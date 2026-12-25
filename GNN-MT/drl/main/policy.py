@@ -9,11 +9,12 @@ import torch
 from torch.distributions import Categorical
 from torch_geometric.data import Batch
 
-from drl.main.hyperparams import as_bool
+from drl.main.hyperparams import as_bool, parse_masking
 from drl.neural_model.gnn_predictor import (
     LOGIT_MASK,
     SeparateEncoderAC,
     SharedEncoderAC,
+    allow_noops,
     disable_decoder_masks,
 )
 
@@ -62,9 +63,9 @@ def read_model_config(directory):
         return json.load(f)
 
 
-def trained_with_masking(config):
-    """Whether the policy of a model config was trained with masks; older configs do not say, and were."""
-    return as_bool(config.get("masking"), True)
+def training_masking(config):
+    """The masking setting a policy was trained with; older configs do not say, and had all masks."""
+    return parse_masking(config.get("masking"))
 
 
 def write_model_config(directory, config):
@@ -241,7 +242,9 @@ class Policy:
             encoder_attr_aggregates=as_bool(config.get("encoder_attr_aggregates", False), False),
             time_feat_dim=int(config["time_feat_dim"]),
         ).to(device)
-        if not masking:
+        if masking == "noop":
+            allow_noops(ac)
+        elif not masking:
             disable_decoder_masks(ac)
         return cls(ac, device)
 

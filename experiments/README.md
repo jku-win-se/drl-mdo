@@ -126,6 +126,8 @@ python results_table.py --runs "${R[@]}" --out ../results/rq1b/$c/lr
 
 ## RQ1c: masking on vs. off
 
+Masking of nodes and values; the mask on rules always applies.
+
 ```sh
 experiments/rq1c_masking.sh $c
 ```
@@ -239,9 +241,9 @@ python $A/train_reward_over_fes.py --runs $R/rq2pilot-$c-* --metric episode_impr
 
 **Decide:** curves flat by 500k FEs, so all RQ2 runs train 500k FEs; otherwise 1M. See the header of `rq2_pilot.sh`.
 
-## RQ4: action masking (10 seeds, 1M environment steps)
+## RQ4: masking the choice of nodes (10 seeds, 1M environment steps)
 
-What do the masks contribute, and does a policy trained with them depend on them? On the smallest and largest instance of CRA and SLB, policies trained with and without masks each sample the instance with and without masks:
+What do the masks on nodes and values contribute, and does a policy trained with them depend on them? On the smallest and largest instance of each case, policies trained with and without masks each sample the instance with and without masks:
 
 | | Sampled with masks | Sampled without masks |
 | --- | --- | --- |
@@ -250,11 +252,11 @@ What do the masks contribute, and does a policy trained with them depend on them
 
 A–D is the overall effect of masking, A–B how much a policy trained with masks depends on them, B–D whether training without masks teaches the constraints, and A–C the effect on what was learned, with sampling held equal.
 
-Only the unmasked policies are trained (4 instances x 10 seeds), with RQ2's settings and matched datasets. Budgets count environment steps: an action that cannot be applied costs a step but is no FE. Every cell samples until the instance's RQ2 budget B in steps. Needs RQ2's run folders with `final_model.pth`.
+Only the unmasked policies are trained (6 instances x 10 seeds), with RQ2's settings and matched datasets. Budgets count environment steps: an action that cannot be applied costs a step but is no FE. Every cell samples until the instance's RQ2 budget B in steps. Needs RQ2's run folders with `final_model.pth`.
 
 ```sh
 SMOKE=1 experiments/rq4.sh slb   # optional: 1 seed, 10k steps, to check a machine
-experiments/rq4.sh               # cra, slb, one after another
+experiments/rq4.sh               # cra, sp, slb, one after another
 ```
 
 **Produces:** `$R/rq4unmasked-$c-<instance>/<seed>-<ts>/`, and `sampling_curve/rq4-masking-{on,off}/` in these and the `rq2matched-$c-<instance>` run folders.
@@ -268,7 +270,9 @@ python $A/train_reward_over_fes.py --runs $R/rq2matched-$c-<instance> $R/rq4unma
 
 **Gives:** `rq4_cells.csv/.tex` (HV and share of valid actions), `rq4_tests.csv/.tex` (tests and A12), `rq4_failures.csv/.tex` (why actions failed: the first violated constraint) and `rq4_per_run.csv`.
 
-**SP is left out:** its masks also hide moves that could be applied, until every item is assigned. The policies need this to reach feasible plans, so there masking does more than avoid invalid actions.
+"Without masks" frees the choice of nodes and, in SLB, the amount from the load. The mask on rules applies in every cell, so SP keeps the rule conditions that lead it to feasible plans; CRA and SLB have no such conditions. An SP run can still end infeasible if it wastes too many steps on invalid nodes; such plans never enter the archive.
+
+**Follow-up, does doing nothing explain CRA_160?** `experiments/rq4_noop.sh` trains 3 seeds (`rq4_noop.sh 10`: all) with every mask except the one on a feature's current class, so the policy can leave the model unchanged (`masking=noop`). `python $A/rq4_noop.py` compares their HV with cells A and C.
 
 ## RQ3: generalization (30 seeds, a new dataset per seed)
 

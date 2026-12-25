@@ -273,6 +273,16 @@ def disable_decoder_masks(module):
             submodule.val_cond_op = submodule.val_cond_op[..., :0]
 
 
+def allow_noops(module):
+    """Let the decoders below ``module`` pick a node that the previous slot's node already leads to by the
+    slot's restricted relation, e.g. a feature's current class. The rule then leaves the model unchanged."""
+    decoders = [m for m in module.modules() if hasattr(m, "slot_has_restriction")]
+    if not any(any(m.slot_has_restriction) for m in decoders):
+        raise ValueError("masking=noop needs a case with a pred_relation_restriction, such as cra")
+    for decoder in decoders:
+        decoder.slot_has_restriction = [False] * len(decoder.slot_has_restriction)
+
+
 def set_greedy_decoding(module, greedy):
     """Switch every decoder below ``module`` between sampling and argmax."""
     for submodule in module.modules():

@@ -24,7 +24,7 @@ from tqdm import tqdm
 
 from drl.env.batched_env import BatchedRemoteEnv, StepTimers
 from drl.env.env_util import FAILURE_REASONS, failure_reason
-from drl.main.policy import Policy, read_model_config, trained_with_masking
+from drl.main.policy import Policy, read_model_config, training_masking
 from drl.utils.episode_stats import metric_name
 from utils.seed_util import seed_everything
 
@@ -573,7 +573,7 @@ def _sample_batches(policy, env, root, seed, greedy, runtimes, new_stop):
                         f.write(f"{solution}\n")
                     stopped_by = stop.after_batch(env.get_fe_count() - fe_start, improved, actions)
                     if stopped_by is None and not (stop.batches or stop.step_budget) and env.get_fe_count() == fe_before:
-                        if getattr(env.pallete, "masking", True):
+                        if getattr(env.pallete, "masking", True) is True:
                             raise RuntimeError(f"A batch on {name} made no FE, so the FE budget is never reached.")
                         print(f"Stopping on {name}: without masking, a whole batch made no FE.")
                         stopped_by = "no_fe"
@@ -736,9 +736,9 @@ def run_inference(
     ``masking`` None samples with the masking setting the policy was trained with.
     """
     if masking is None:
-        masking = trained_with_masking(read_model_config(os.path.dirname(checkpoint)))
+        masking = training_masking(read_model_config(os.path.dirname(checkpoint)))
     pallete.masking = masking  # Read by the observation decoder and sent to the server on connect.
-    print(f"Masking {'on' if masking else 'off'}")
+    print(f"Masking {masking if masking == 'noop' else 'on' if masking else 'off'}")
     env = _connect_for_checkpoint(checkpoint, pallete, port, run_id, env_groups, time_scale)
     if mode == "batches":
         BatchStop(num_batches, fe_budget, min_fes, batch_patience, step_budget)  # Check the arguments before loading.

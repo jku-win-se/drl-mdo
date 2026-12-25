@@ -19,7 +19,7 @@ import torch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "evaluation", "scripts"))
 
 import analysis_common as common  # noqa: E402
-from drl.env.env_util import failure_reason  # noqa: E402
+from drl.env.env_util import failure_reason, generate_tensors_from_arrays  # noqa: E402
 from drl.main.hyperparams import Hyperparams  # noqa: E402
 from drl.main.inference import (  # noqa: E402
     BatchStop,
@@ -29,7 +29,7 @@ from drl.main.inference import (  # noqa: E402
     UntilNoImprovement,
     isolated_rng,
 )
-from drl.main.policy import Policy, model_config, trained_with_masking  # noqa: E402
+from drl.main.policy import Policy, model_config, training_masking  # noqa: E402
 from drl.main.reward_norm import ObjectiveReward, RewardNormalizer, size_bin, size_bin_edges  # noqa: E402
 from drl.main.rollout import (  # noqa: E402
     RolloutCollector,
@@ -564,16 +564,19 @@ class InferenceTests(unittest.TestCase):
 
 
 class MaskingTests(unittest.TestCase):
-    """slb: the amount is bounded by the load of the source stack, but only with masking."""
+    """masking=False frees nodes and values, not rules."""
 
-    def policy(self, masking):
+    def pallete(self, case):
         root = os.path.join(os.path.dirname(__file__), "..")
-        case_config, metamodel, root_object = CASE_FILES["slb"]
+        case_config, metamodel, root_object = CASE_FILES[case]
         with open(os.path.join(root, case_config)) as f:
             conf = json.loads(f.read(), object_hook=lambda d: Config(**d) if "maxNodeParams" in d else d)
-        pallete = Pallete(os.path.join(root, metamodel), root_object, conf=conf)
+        return Pallete(os.path.join(root, metamodel), root_object, conf=conf)
+
+    def policy(self, masking, case="slb"):
+        pallete = self.pallete(case)
         config = json.loads(json.dumps(model_config(Hyperparams(masking=masking), 16, 0, 0.0)))
-        return config, Policy.create(config, pallete, "cpu", trained_with_masking(config))
+        return config, Policy.create(config, pallete, "cpu", training_masking(config))
 
     def largest_amount(self, policy, load):
         node_types = torch.tensor([[0.0, load], [0.0, load]])
@@ -585,6 +588,45 @@ class MaskingTests(unittest.TestCase):
     def test_masking_off_drops_the_load_bound_and_keeps_the_range(self):
         self.assertEqual(self.largest_amount(self.policy(True)[1], 7.0), 7.0)
         self.assertEqual(self.largest_amount(self.policy(False)[1], 7.0), 50.0)
+
+    def test_masking_off_frees_the_nodes_but_keeps_the_rule_mask(self):
+        pallete = self.pallete("scrum")
+        item, sprint, planned = pallete.dic_nodes["WorkItem"], pallete.dic_nodes["Sprint"], pallete.dic_edges["isPlannedFor"]
+        nodes = np.array([[item, 0, 0], [item, 0, 0], [sprint, 0, 0], [sprint, 0, 0]], dtype=np.float32)
+        # As the server sends them: add to an existing sprint (3) only once more than 2 sprints exist.
+        conditions = {rule: {"elements": {"Sprint": limit}}
+                      for rule, limit in ((0, {"max": 9}), (2, {"min": 1}), (3, {"min": 2}), (4, {"max": 9}))}
+        for edges in ([[0, 2]], [[0, 2], [1, 3]]):  # One item planned, then both.
+            masks = {}
+            for masking in (True, False):
+                pallete.masking = masking
+                masks[masking] = generate_tensors_from_arrays(
+                    nodes, np.array(edges), np.array([planned] * len(edges)), pallete, conditions)
+            self.assertTrue(torch.equal(masks[True].action_mask, masks[False].action_mask))
+            self.assertFalse(masks[False].action_mask[3])
+            self.assertEqual(bool(masks[False].action_mask[0]), len(edges) == 1)  # Needs an unplanned item.
+            self.assertFalse(masks[True].action_node_mask.all())
+            self.assertTrue(masks[False].action_node_mask.all())
+
+    def test_noop_lifts_only_the_restriction_on_the_current_relation(self):
+        flags = {}
+        for masking in (True, "noop", False):
+            config, policy = self.policy(masking, "cra")
+            self.assertEqual(config["masking"], masking)
+            flags[masking] = list(policy.ac.actor.node_decoder.slot_has_restriction)
+        self.assertEqual(flags, {True: [False, True], "noop": [False, False], False: [False, False]})
+        pallete = self.pallete("cra")
+        feature, clazz = pallete.dic_nodes["Feature"], pallete.dic_nodes["Class"]
+        nodes = np.array([[feature], [clazz], [clazz]], dtype=np.float32)
+        masks = {}
+        for masking in (True, "noop"):
+            pallete.masking = masking
+            masks[masking] = generate_tensors_from_arrays(
+                nodes, np.array([[0, 1]]), np.array([pallete.dic_edges["isEncapsulatedBy"]]), pallete).action_node_mask
+        self.assertTrue(torch.equal(masks[True], masks["noop"]))  # Only features, then only classes.
+        self.assertFalse(masks["noop"].all())
+        with self.assertRaisesRegex(ValueError, "pred_relation_restriction"):
+            self.policy("noop")  # slb has none.
 
     def test_failure_reasons_name_the_first_violated_constraint(self):
         pallete = self.policy(True)[1].ac.pallete
@@ -603,8 +645,8 @@ class MaskingTests(unittest.TestCase):
 
     def test_model_config_keeps_the_training_setting(self):
         for masking in (True, False):
-            self.assertIs(trained_with_masking(self.policy(masking)[0]), masking)
-        self.assertTrue(trained_with_masking({}))  # Configs from before the entry existed.
+            self.assertIs(training_masking(self.policy(masking)[0]), masking)
+        self.assertTrue(training_masking({}))  # Configs from before the entry existed.
 
 
 class HyperparamsTests(unittest.TestCase):

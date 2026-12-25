@@ -16,6 +16,11 @@ def as_bool(val, default=True):
     return bool(val)
 
 
+def parse_masking(value):
+    """True, False or "noop" (see Hyperparams.masking); a missing value means True."""
+    return "noop" if str(value).strip().lower() == "noop" else as_bool(value, True)
+
+
 def _parse_literal(value):
     """Command-line values arrive as numbers or strings; these strings mean Python constants."""
     return {"True": True, "False": False, "None": None}.get(value, value) if isinstance(value, str) else value
@@ -55,7 +60,9 @@ class Hyperparams:
 
     # Network
     rnn_type: str = "gru"
-    masking: bool = True
+    # Masks on nodes and values; the rule mask always applies. noop: all masks but the one on picking the
+    # node a relation already leads to (CRA: a feature's current class), which leaves the model unchanged.
+    masking: Union[bool, str] = True  # True | False | noop
     encoder_residual: bool = True
     node_global_context: bool = True
     slot_embedding: bool = True
@@ -125,7 +132,7 @@ class Hyperparams:
         if self.entropy_coef_val is None:
             self.entropy_coef_val = self.entropy_coef
         self.entropy_normalize = as_bool(self.entropy_normalize, True)
-        self.masking = as_bool(self.masking, True)
+        self.masking = parse_masking(self.masking)
         self.encoder_residual = as_bool(self.encoder_residual, True)
         self.node_global_context = as_bool(self.node_global_context, True)
         self.slot_embedding = as_bool(self.slot_embedding, True)

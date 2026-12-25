@@ -49,8 +49,8 @@ Options:
                        (default 0). Batches before M count towards the P. The archive is
                        logged per batch, so the archive at M (a fixed budget) can be read off.
   --label NAME         Output label for batches (default: the models folder's name).
-  --masking on|off     Sample with or without action masking (default: as the policy was
-                       trained). Adds -masking-on or -masking-off to the output label, so
+  --masking on|off     Sample with or without the masks on nodes and values (default: as the
+                       policy was trained); the rule mask always applies. Adds -masking-on or -masking-off to the output label, so
                        the results stay apart from those of the default. Without masking,
                        an action that cannot be applied costs a step, but no FE. With
                        --fes and no --n-batches, a model then also stops after a batch

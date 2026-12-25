@@ -1,14 +1,15 @@
 #!/bin/bash
-# RQ4: what action masking contributes. On the smallest and largest benchmark instance of CRA and SLB, policies
-# trained with and without masks each sample the instance with and without masks:
+# RQ4: what masking the choice of nodes contributes. On the smallest and largest benchmark instance of each
+# case, policies trained with and without node masks each sample the instance with and without them:
 #
 #                          sampled with masks        sampled without masks
 #   trained with masks     A (the RQ2 policies)      B
 #   trained without masks  C                         D
 #
-# Usage: experiments/rq4.sh [cra|slb]...   (default: cra slb, one after another)
-# SP is left out: its masks also hide applicable moves until every item is assigned, which it needs to reach
-# feasible plans, so there masking does more than avoid invalid actions.
+# "Without masks" frees the nodes and, in SLB, the amount from the load. The mask on rules stays on in every
+# cell, so SP keeps the rule conditions that lead it to feasible plans. CRA and SLB have no such conditions.
+#
+# Usage: experiments/rq4.sh [cra|sp|slb]...   (default: cra sp slb, one after another)
 #   SMOKE=1 trains one unmasked seed per instance for 10k steps as rq4smoke-<case>-<instance> and samples
 #   it for 2k steps (C and D only), to check a machine; delete those run folders afterwards.
 #
@@ -29,7 +30,7 @@
 cd "$(dirname "$0")/.." || exit 1
 set -e
 CASES=("$@")
-(( ${#CASES[@]} )) || CASES=(cra slb)
+(( ${#CASES[@]} )) || CASES=(cra sp slb)
 
 RUNS=10
 STEPS=1000000
@@ -43,14 +44,17 @@ gamma=0.99 gae_lambda=0.95 value_head=gaussian normalize_rewards=True time_featu
 node_decoder=rnn reward_scale=pooled es_patience=0 masking=False"
 R=GNN-MT/models/rl
 
+# The RQ2 runs of SP and SLB used encoder_attr_aggregates=True (see their run_args.json; rq2.sh lacks it), CRA's did not.
 # Per case: the reward setting of rq2.sh, and "<instance> <sampling budget B>" of the smallest and largest.
 setup() {
   case $1 in
     cra) REWARD="reward_objectives=Cohesion,Coupling reward_weights=0.5,0.5"
       INSTANCES=("CRA_18 100000" "CRA_160 100000") ;;
-    slb) REWARD="reward_objectives=StandardDeviation"
+    sp) REWARD="reward_objectives=CustomerImportanceDev,SprintEffortDev reward_weights=0.5,0.5 reward_constraint_weight=0 encoder_attr_aggregates=True"
+      INSTANCES=("sprint-planning-model-4-stakeholders-42-items 90000" "sprint-planning-model-6-stakeholders-124-items 100000") ;;
+    slb) REWARD="reward_objectives=StandardDeviation encoder_attr_aggregates=True"
       INSTANCES=("model_ten_stacks 100000" "model_hundred_stacks 100000") ;;
-    *) echo "unknown case '$1' (cra or slb)" >&2; exit 1 ;;
+    *) echo "unknown case '$1' (cra, sp or slb)" >&2; exit 1 ;;
   esac
 }
 
