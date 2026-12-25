@@ -125,7 +125,7 @@ class BatchedRemoteEnv:
             "edgeTypes": edge_types,
             "idAttribute": self.pallete.get_node_id_attr_name(),
             "numericAttributes": list(self.pallete.additional_node_atts or []),
-            # Without node masks an unusable action is the policy's mistake, with noop its choice: it costs a step.
+            # Without masks an unusable action is the policy's mistake, with noop its choice: it costs a step.
             "invalidActionCostsStep": getattr(self.pallete, "masking", True) is not True,
         }
 

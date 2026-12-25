@@ -1,5 +1,5 @@
 #!/bin/bash
-# RQ1c: masking of nodes and values on and off (the rule mask always applies), with the setting chosen in RQ1a and RQ1b.
+# RQ1c: masking on and off, with the setting chosen in RQ1a and RQ1b.
 c=${1:?usage: $0 <cra|slb|sp>}
 cd "$(dirname "$0")/.." || exit 1
 

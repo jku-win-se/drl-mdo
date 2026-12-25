@@ -60,7 +60,7 @@ class Hyperparams:
 
     # Network
     rnn_type: str = "gru"
-    # Masks on nodes and values; the rule mask always applies. noop: all masks but the one on picking the
+    # Masks on rules, nodes and values. noop: all masks but the one on picking the
     # node a relation already leads to (CRA: a feature's current class), which leaves the model unchanged.
     masking: Union[bool, str] = True  # True | False | noop
     encoder_residual: bool = True

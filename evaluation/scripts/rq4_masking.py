@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""RQ4: HV and share of valid actions of policies trained and sampled with and without masks on nodes and values.
-The mask on rules applies in every cell.
+"""RQ4: HV and share of valid actions of policies trained and sampled with and without action masking.
 
 Reads the samplings of experiments/rq4.sh, four cells per instance:
   A  trained with masks, sampled with masks         rq2matched-<case>-<instance>, rq4-masking-on
@@ -18,7 +17,7 @@ Tests per instance, on the HV of the seeds, two-sided, Holm-adjusted over the fo
   A-D, B-D, A-C  different policies: Mann-Whitney U
 A12 is the probability that a run of the first cell beats one of the second.
 
-Usage: rq4_masking.py --out <dir> [--cases cra sp slb] [--models-dir GNN-MT/models/rl] [--rq2 evaluation/results/rq2]
+Usage: rq4_masking.py --out <dir> [--cases cra slb] [--models-dir GNN-MT/models/rl] [--rq2 evaluation/results/rq2]
                       [--expected-seeds 10]
 Writes rq4_cells.csv/.tex (per instance and cell), rq4_tests.csv/.tex, rq4_per_run.csv and
 rq4_failures.csv/.tex: the share of failed actions per cell, and how they split over the reasons, by the first
@@ -40,7 +39,6 @@ BUDGET = 100000  # As in RQ2 (break_even.py).
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 INSTANCES = {
     "cra": ["CRA_18", "CRA_160"],
-    #"sp": ["sprint-planning-model-4-stakeholders-42-items", "sprint-planning-model-6-stakeholders-124-items"],
     "slb": ["model_ten_stacks", "model_hundred_stacks"],
 }
 CELLS = {
@@ -165,8 +163,8 @@ def main():
     comparisons = pd.DataFrame(comparisons)
     failures = failure_shares(table, keys)
     common.write_table(failures, options.out, "rq4_failures", caption="Reasons of failed actions")
-    common.write_table(cells, options.out, "rq4_cells", caption="HV with and without node masking")
-    common.write_table(comparisons, options.out, "rq4_tests", caption="Effect of node masking on HV")
+    common.write_table(cells, options.out, "rq4_cells", caption="HV with and without action masking")
+    common.write_table(comparisons, options.out, "rq4_tests", caption="Effect of action masking on HV")
     table.to_csv(os.path.join(options.out, "rq4_per_run.csv"), index=False)
     print(cells.to_string(index=False), comparisons.to_string(index=False),
           failures.to_string(index=False), sep="\n\n")

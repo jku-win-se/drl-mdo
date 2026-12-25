@@ -564,7 +564,7 @@ class InferenceTests(unittest.TestCase):
 
 
 class MaskingTests(unittest.TestCase):
-    """masking=False frees nodes and values, not rules."""
+    """masking=False drops all masks, noop only the one on the current relation."""
 
     def pallete(self, case):
         root = os.path.join(os.path.dirname(__file__), "..")
@@ -588,25 +588,6 @@ class MaskingTests(unittest.TestCase):
     def test_masking_off_drops_the_load_bound_and_keeps_the_range(self):
         self.assertEqual(self.largest_amount(self.policy(True)[1], 7.0), 7.0)
         self.assertEqual(self.largest_amount(self.policy(False)[1], 7.0), 50.0)
-
-    def test_masking_off_frees_the_nodes_but_keeps_the_rule_mask(self):
-        pallete = self.pallete("scrum")
-        item, sprint, planned = pallete.dic_nodes["WorkItem"], pallete.dic_nodes["Sprint"], pallete.dic_edges["isPlannedFor"]
-        nodes = np.array([[item, 0, 0], [item, 0, 0], [sprint, 0, 0], [sprint, 0, 0]], dtype=np.float32)
-        # As the server sends them: add to an existing sprint (3) only once more than 2 sprints exist.
-        conditions = {rule: {"elements": {"Sprint": limit}}
-                      for rule, limit in ((0, {"max": 9}), (2, {"min": 1}), (3, {"min": 2}), (4, {"max": 9}))}
-        for edges in ([[0, 2]], [[0, 2], [1, 3]]):  # One item planned, then both.
-            masks = {}
-            for masking in (True, False):
-                pallete.masking = masking
-                masks[masking] = generate_tensors_from_arrays(
-                    nodes, np.array(edges), np.array([planned] * len(edges)), pallete, conditions)
-            self.assertTrue(torch.equal(masks[True].action_mask, masks[False].action_mask))
-            self.assertFalse(masks[False].action_mask[3])
-            self.assertEqual(bool(masks[False].action_mask[0]), len(edges) == 1)  # Needs an unplanned item.
-            self.assertFalse(masks[True].action_node_mask.all())
-            self.assertTrue(masks[False].action_node_mask.all())
 
     def test_noop_lifts_only_the_restriction_on_the_current_relation(self):
         flags = {}

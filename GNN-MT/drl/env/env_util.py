@@ -106,6 +106,23 @@ def generate_tensors_from_arrays(
     additional_node_atts = pallete.additional_node_atts
     t_mask = time.perf_counter()
 
+    if not getattr(pallete, "masking", True):
+        unit_ids, _ = _get_action_mask_specs(pallete)
+        n_actions = len(unit_ids)
+        if edges_np.ndim != 2 or edges_np.shape[0] == 0:
+            edges_np = np.zeros((0, 2), dtype=np.int64)
+            edges_lab_np = np.zeros((0,), dtype=np.int64)
+        return Data(
+            torch.from_numpy(node_types_np),
+            torch.from_numpy(edges_np.T.copy()),
+            torch.from_numpy(edges_lab_np).unsqueeze(1),
+            nodes=torch.tensor(n_nodes),
+            action_mask=torch.ones(n_actions, dtype=torch.bool),
+            action_node_mask=torch.ones(
+                (n_nodes, n_actions, pallete.max_len), dtype=torch.bool
+            ),
+        )
+
     node_types_in_graph = sorted(set(node_types_np[:, 0].astype(np.int64).tolist()))
     node_types_w_child_types_in_graph = node_types_and_childs_in_graph(
         None, node_types_in_graph, pallete
@@ -200,11 +217,6 @@ def generate_tensors_from_arrays(
 
         if action_mask[i]:
             action_node_mask[i] = node_dim_mask
-
-    # masking=False frees the choice of nodes (and values, see disable_decoder_masks), not of the rule:
-    # the rule conditions, e.g. of SP, still hold.
-    if not getattr(pallete, "masking", True):
-        action_node_mask[:] = True
 
     global _mask_seconds
     _mask_seconds += time.perf_counter() - t_mask
@@ -301,7 +313,7 @@ def failure_reason(data, action, pallete):
     num_nodes = pallete.get_num_node_params_for_action(rule)
     nodes = [int(n) for n in action[1][0][:num_nodes]] if action[1] is not None else []
     if any(n < 0 for n in nodes):
-        return "other"  # With node masks: no legal node was left for a slot.
+        return "other"  # With masks: no legal node was left for a slot.
     features = data.x.cpu().numpy()
     src, dst = data.edge_index.cpu().numpy()
     labels = data.edge_attr.view(-1).cpu().numpy()
