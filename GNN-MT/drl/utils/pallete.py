@@ -6,6 +6,7 @@ from drl.utils.edit_operation_generation import get_edge_node_dic
 
 SEP_INV = "_inv"
 SPECIAL = "<special>"
+DO_NOTHING = "doNothing"
 
 
 def node_match(n1, n2):
@@ -95,6 +96,22 @@ class Pallete:
             ):
                 paramPosToName[p_spec["position"]] = p_spec["name"]
             self.unitIdToParamPosToName[int(spec["id"])] = paramPosToName
+
+    def add_do_nothing(self):
+        """Add a rule without parameters that leaves the model unchanged (masking=noop), unless it is there."""
+        if DO_NOTHING in self.units:
+            return
+        if self.max_val_len > 0:
+            raise ValueError("masking=noop needs a case without value parameters, such as cra")
+        rule_id = max(self.unitIdToSpec) + 1
+        spec = {"id": str(rule_id), "name": DO_NOTHING, "nodeParams": [], "valueParams": []}
+        self.units[DO_NOTHING] = spec
+        self.unitIdToSpec[rule_id] = spec
+        self.unitIdToRequiredNodeTypes[rule_id] = set()
+        self.unitIdToParamPosToName[rule_id] = {}
+
+    def is_do_nothing(self, rule_id):
+        return self.unitIdToSpec[rule_id]["name"] == DO_NOTHING
 
     def get_unitname_by_id(self, id):
         return self.unit_prefix + self.unitIdToSpec[id]["name"]

@@ -270,7 +270,10 @@ python $A/train_reward_over_fes.py --runs $R/rq2matched-$c-<instance> $R/rq4unma
 
 **SP is left out:** its masks also hide moves that could be applied, until every item is assigned. The policies need this to reach feasible plans, so there masking does more than avoid invalid actions.
 
-**Follow-up, does doing nothing explain CRA_160?** `experiments/rq4_noop.sh` trains 3 seeds (`rq4_noop.sh 10`: all) with every mask except the one on a feature's current class, so the policy can leave the model unchanged (`masking=noop`). `python $A/rq4_noop.py` compares their HV with cells A and C.
+**Follow-up, does doing nothing explain CRA_160?** Two parts, compared by `python $A/rq4_noop.py`:
+
+- `experiments/rq4_steps.sh` samples the unmasked CRA policies again without masks and records at which step of an episode actions fail (`step_*` in `runtimes.json`). No training. A policy that fails on purpose should do so late, once few moves improve the model.
+- `experiments/rq4_noop.sh` trains 3 seeds (`rq4_noop.sh 10`: all) with every mask, plus a rule `doNothing` that leaves the model unchanged, costs a step and earns 0 (`masking=noop`). Their HV, sampled with masks and without `doNothing`, near cell C means that the option to do nothing explains the difference to A.
 
 ## RQ3: generalization (30 seeds, a new dataset per seed)
 

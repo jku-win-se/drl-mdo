@@ -199,7 +199,8 @@ def resolve_node_sequence_limits(len_seq, nodes_bs, device, teacher_forcing):
 
     Sampling syncs once via ``tolist``. Teacher forcing syncs once via ``cpu``
     because ``pack_padded_sequence`` needs host lengths. ``len_seq`` on CPU is
-    ``None`` while sampling.
+    ``None`` while sampling. L and the CPU lengths are at least 1, since the RNN rejects
+    empty sequences; ``len_seq`` keeps 0 for a rule without node slots, which masks that step.
     """
     if torch.is_tensor(len_seq):
         len_seq = len_seq.to(device)
@@ -207,12 +208,12 @@ def resolve_node_sequence_limits(len_seq, nodes_bs, device, teacher_forcing):
         len_seq = torch.as_tensor(len_seq, device=device)
     if teacher_forcing:
         limits = torch.cat((len_seq.detach(), nodes_bs.max().detach().reshape(1))).cpu()
-        len_seq_cpu = limits[:-1].to(dtype=torch.long)
+        len_seq_cpu = limits[:-1].to(dtype=torch.long).clamp(min=1)
         max_nodes = int(limits[-1])
         L = int(len_seq_cpu.max()) if len_seq_cpu.numel() else 0
         return len_seq, len_seq_cpu, max_nodes, L
     max_nodes, L = torch.stack((nodes_bs.max(), len_seq.max())).tolist()
-    return len_seq, None, int(max_nodes), int(L)
+    return len_seq, None, int(max_nodes), max(int(L), 1)
 
 
 def graph_offsets(nodes_bs):
@@ -271,16 +272,6 @@ def disable_decoder_masks(module):
             submodule.slot_has_restriction = [False] * len(submodule.slot_has_restriction)
         if hasattr(submodule, "val_cond_op"):
             submodule.val_cond_op = submodule.val_cond_op[..., :0]
-
-
-def allow_noops(module):
-    """Let the decoders below ``module`` pick a node that the previous slot's node already leads to by the
-    slot's restricted relation, e.g. a feature's current class. The rule then leaves the model unchanged."""
-    decoders = [m for m in module.modules() if hasattr(m, "slot_has_restriction")]
-    if not any(any(m.slot_has_restriction) for m in decoders):
-        raise ValueError("masking=noop needs a case with a pred_relation_restriction, such as cra")
-    for decoder in decoders:
-        decoder.slot_has_restriction = [False] * len(decoder.slot_has_restriction)
 
 
 def set_greedy_decoding(module, greedy):

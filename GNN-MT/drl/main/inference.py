@@ -93,7 +93,7 @@ class EpisodeRecord:
     recorded during the episode. ``stalled`` marks a greedy episode that ended
     early because the most likely action did not change the model. ``invalid_actions``
     counts the actions, out of ``actions``, that could not be applied; they cost a step
-    only without masking.
+    only without masking. ``rewards`` holds the reward of each action, None if it could not be applied.
     """
 
     env_index: int
@@ -104,6 +104,7 @@ class EpisodeRecord:
     stalled: bool = False
     actions: int = 0
     invalid_actions: int = 0
+    rewards: list = field(default_factory=list)
 
 
 @dataclass
@@ -363,6 +364,7 @@ class InferenceSampler:
         invalid = bool(info and info.get("invalid"))
         episode.actions += 1
         episode.invalid_actions += invalid
+        episode.rewards.append(None if invalid else reward)
         # None without done: the action was skipped (invalid node) or the rule did
         # not apply. The env keeps its observation and no step is counted.
         if obs is None and not done:
@@ -502,6 +504,20 @@ def write_merged_results(result, model_dir, seed):
     )
 
 
+def per_step_totals(episode_rewards):
+    """Per step of an episode, over the ``EpisodeRecord.rewards`` of many: how many actions were tried and
+    failed there, and the summed reward of the applied ones."""
+    steps = [[] for _ in range(max(map(len, episode_rewards), default=0))]
+    for rewards in episode_rewards:
+        for step, reward in zip(steps, rewards):
+            step.append(reward)
+    return {
+        "step_actions": [len(step) for step in steps],
+        "step_invalid_actions": [step.count(None) for step in steps],
+        "step_rewards": [sum(r for r in step if r is not None) for step in steps],
+    }
+
+
 def sample_batches(policy, env, root, batches, seed, greedy=False, fe_budget=None, min_fes=0, patience=None,
                    step_budget=None):
     """Play ``batches`` batches of one episode per env on each model, one model at a time.
@@ -517,7 +533,8 @@ def sample_batches(policy, env, root, batches, seed, greedy=False, fe_budget=Non
     Writes ``<root>/<model>/nn-solutions.txt``: per batch an FE line, then the archive so
     far. Models run one after another, so each model's time is its own. Greedy decoding is
     deterministic, so with ``greedy`` one env plays a single batch of one episode per model.
-    Returns the times and, per model, how many actions failed for which reason (``failure_reason``).
+    Returns the times and, per model, how many actions failed for which reason (``failure_reason``)
+    and at which step of the episode (``per_step_totals``).
     """
     if greedy and batches != 1:
         raise ValueError("Greedy decoding repeats the same episode; use one batch.")
@@ -543,6 +560,7 @@ def _sample_batches(policy, env, root, seed, greedy, runtimes, new_stop):
             seconds = []
             batch_actions = []
             failures = dict.fromkeys(FAILURE_REASONS, 0)
+            episode_rewards = []
             episodes = actions = invalid_actions = 0
             time_inference = time_env_wait = 0.0
             stop = new_stop()
@@ -563,6 +581,7 @@ def _sample_batches(policy, env, root, seed, greedy, runtimes, new_stop):
                         improved |= archive.add(episode.solutions)
                     seconds.append(result.elapsed)
                     episodes += len(result.episodes)
+                    episode_rewards += [e.rewards for e in result.episodes]
                     batch_actions.append(sum(e.actions for e in result.episodes))
                     actions += batch_actions[-1]
                     invalid_actions += sum(e.invalid_actions for e in result.episodes)
@@ -587,6 +606,7 @@ def _sample_batches(policy, env, root, seed, greedy, runtimes, new_stop):
                 "batch_actions": batch_actions,
                 "invalid_actions": invalid_actions,
                 "failure_reasons": failures,
+                **per_step_totals(episode_rewards),
                 "fes": env.get_fe_count() - fe_start,
                 "batches": stop.batch,
                 "stopped_by": stopped_by,

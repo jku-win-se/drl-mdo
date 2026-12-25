@@ -153,6 +153,8 @@ class BatchedRemoteEnv:
     def encode_action_payload(self, env_index, action):
         # Keys match the Java stepAll contract.
         rule_id = action[0].item()
+        if self.pallete.is_do_nothing(rule_id):
+            return {"_envId": env_index, "_skip": True}
         node_ids_t = []
         integer_sequence = []
         if action[1] is not None:

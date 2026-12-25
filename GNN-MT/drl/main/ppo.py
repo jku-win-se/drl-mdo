@@ -51,6 +51,8 @@ class PPO:
         self.args = args
         self.pallete = pallete
         self.pallete.masking = self.hp.masking
+        if self.hp.masking == "noop":
+            self.pallete.add_do_nothing()
         self.run_id = run_id
 
         with open(os.path.join(args.model_path, "pallete.json"), "w") as f:

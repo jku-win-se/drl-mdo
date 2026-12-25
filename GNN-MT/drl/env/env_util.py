@@ -137,6 +137,8 @@ def generate_tensors_from_arrays(
         ],
         dtype=bool,
     )
+    if getattr(pallete, "masking", True) is True:
+        action_mask &= [not pallete.is_do_nothing(spec["id"]) for spec in specs]
 
     if edges_np.ndim != 2 or edges_np.shape[0] == 0:
         edges_np = np.zeros((0, 2), dtype=np.int64)
@@ -307,7 +309,7 @@ def failure_reason(data, action, pallete):
     ``data`` is the observation the action was chosen on. node_type: a node of the wrong type.
     attribute: a node attribute condition. same_node: one node in two slots. relation: a relation
     the node must (not) have, in general or to the node of the previous slot. value: a value beyond
-    a node attribute that bounds it. other: none of these, e.g. a condition of the rule itself.
+    a node attribute that bounds it. other: none of these, e.g. a condition of the rule itself, or doNothing.
     """
     rule = int(action[0].item())
     num_nodes = pallete.get_num_node_params_for_action(rule)

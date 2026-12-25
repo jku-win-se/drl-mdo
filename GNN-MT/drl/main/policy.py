@@ -14,7 +14,6 @@ from drl.neural_model.gnn_predictor import (
     LOGIT_MASK,
     SeparateEncoderAC,
     SharedEncoderAC,
-    allow_noops,
     disable_decoder_masks,
 )
 
@@ -242,9 +241,7 @@ class Policy:
             encoder_attr_aggregates=as_bool(config.get("encoder_attr_aggregates", False), False),
             time_feat_dim=int(config["time_feat_dim"]),
         ).to(device)
-        if masking == "noop":
-            allow_noops(ac)
-        elif not masking:
+        if not masking:
             disable_decoder_masks(ac)
         return cls(ac, device)
 

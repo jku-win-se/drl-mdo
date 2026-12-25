@@ -15,10 +15,12 @@ import unittest
 import numpy as np
 import pandas as pd
 import torch
+from torch_geometric.data import Batch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "evaluation", "scripts"))
 
 import analysis_common as common  # noqa: E402
+from drl.env.batched_env import BatchedRemoteEnv  # noqa: E402
 from drl.env.env_util import failure_reason, generate_tensors_from_arrays  # noqa: E402
 from drl.main.hyperparams import Hyperparams  # noqa: E402
 from drl.main.inference import (  # noqa: E402
@@ -28,6 +30,7 @@ from drl.main.inference import (  # noqa: E402
     ParetoArchive,
     UntilNoImprovement,
     isolated_rng,
+    per_step_totals,
 )
 from drl.main.policy import Policy, model_config, training_masking  # noqa: E402
 from drl.main.reward_norm import ObjectiveReward, RewardNormalizer, size_bin, size_bin_edges  # noqa: E402
@@ -36,10 +39,11 @@ from drl.main.rollout import (  # noqa: E402
     _Rollout,
     compute_gae,
     resolve_rollout_length,
+    with_forced_action,
 )
 from drl.neural_model.early_stopping import EarlyStopping  # noqa: E402
 from drl.utils.episode_stats import EpisodeStats  # noqa: E402
-from drl.utils.pallete import Pallete  # noqa: E402
+from drl.utils.pallete import Pallete, PalleteEncoder  # noqa: E402
 from main import CASE_FILES, Config  # noqa: E402
 
 
@@ -564,7 +568,7 @@ class InferenceTests(unittest.TestCase):
 
 
 class MaskingTests(unittest.TestCase):
-    """masking=False drops all masks, noop only the one on the current relation."""
+    """masking=False drops all masks, noop adds the rule doNothing to them."""
 
     def pallete(self, case):
         root = os.path.join(os.path.dirname(__file__), "..")
@@ -589,25 +593,65 @@ class MaskingTests(unittest.TestCase):
         self.assertEqual(self.largest_amount(self.policy(True)[1], 7.0), 7.0)
         self.assertEqual(self.largest_amount(self.policy(False)[1], 7.0), 50.0)
 
-    def test_noop_lifts_only_the_restriction_on_the_current_relation(self):
-        flags = {}
-        for masking in (True, "noop", False):
-            config, policy = self.policy(masking, "cra")
-            self.assertEqual(config["masking"], masking)
-            flags[masking] = list(policy.ac.actor.node_decoder.slot_has_restriction)
-        self.assertEqual(flags, {True: [False, True], "noop": [False, False], False: [False, False]})
+    def noop_policy(self):
+        """A policy with doNothing, and observations of 12 features, each in a class of its own."""
         pallete = self.pallete("cra")
-        feature, clazz = pallete.dic_nodes["Feature"], pallete.dic_nodes["Class"]
-        nodes = np.array([[feature], [clazz], [clazz]], dtype=np.float32)
-        masks = {}
-        for masking in (True, "noop"):
-            pallete.masking = masking
-            masks[masking] = generate_tensors_from_arrays(
-                nodes, np.array([[0, 1]]), np.array([pallete.dic_edges["isEncapsulatedBy"]]), pallete).action_node_mask
-        self.assertTrue(torch.equal(masks[True], masks["noop"]))  # Only features, then only classes.
-        self.assertFalse(masks["noop"].all())
-        with self.assertRaisesRegex(ValueError, "pred_relation_restriction"):
-            self.policy("noop")  # slb has none.
+        pallete.add_do_nothing()
+        pallete.add_do_nothing()  # Every seed of a run calls it.
+        pallete.masking = "noop"
+        policy = Policy.create(model_config(Hyperparams(masking="noop"), 16, 0, 0.0), pallete, "cpu", "noop")
+        n = 12
+        nodes = np.array([[pallete.dic_nodes["Feature"]]] * n + [[pallete.dic_nodes["Class"]]] * n, dtype=np.float32)
+        edges = np.array([[i, n + i] for i in range(n)])
+        labels = np.array([pallete.dic_edges["isEncapsulatedBy"]] * n)
+        return policy, pallete, lambda: generate_tensors_from_arrays(nodes, edges, labels, pallete)
+
+    def test_do_nothing_is_offered_only_with_noop(self):
+        _, pallete, observe = self.noop_policy()
+        self.assertEqual([pallete.is_do_nothing(i) for i in sorted(pallete.unitIdToSpec)], [False, True])
+        self.assertEqual(observe().action_mask.tolist(), [True, True])
+        pallete.masking = True
+        self.assertEqual(observe().action_mask.tolist(), [True, False])
+        with self.assertRaisesRegex(ValueError, "value parameters"):
+            self.pallete("slb").add_do_nothing()
+
+    def test_do_nothing_is_sent_as_a_skip_and_survives_the_saved_pallete(self):
+        pallete = self.noop_policy()[1]
+        loaded = self.pallete("cra")
+        loaded.from_json(json.loads(json.dumps(pallete, cls=PalleteEncoder)))
+        env = BatchedRemoteEnv.__new__(BatchedRemoteEnv)
+        env.pallete, env.node_ids = loaded, [["f", "c"]]
+        nodes = torch.tensor([[0, 1]])
+        self.assertEqual(env.encode_action_payload(0, (torch.tensor(1), nodes, None)), {"_envId": 0, "_skip": True})
+        self.assertEqual(env.encode_action_payload(0, (torch.tensor(0), nodes, None))["_paramValues"],
+                         {"featureName": "f", "className": "c"})
+
+    def test_do_nothing_trains_with_the_sampled_log_probs(self):
+        torch.manual_seed(0)
+        policy, pallete, observe = self.noop_policy()
+        head = policy.ac.actor.action_decoder.fcAction2
+        for bias, idle in ((0.0, None), (50.0, True)):  # Mixed rules, then a batch of doNothing only.
+            with torch.no_grad():
+                head.bias[1] = bias
+            obs = [observe() for _ in range(64)]
+            (actions, log_probs, masks), _ = policy.get_action_and_value(obs)
+            chosen = torch.stack([a[0] for a in actions]).view(-1)
+            self.assertEqual(set(chosen.tolist()), {1} if idle else {0, 1})
+            batch = Batch.from_data_list(
+                [with_forced_action(o, a, m, pallete.max_len) for o, a, m in zip(obs, actions, masks)])
+            _, stats = policy.evaluate(batch, chosen, torch.stack([a[1][0] for a in actions]))
+            sampled = torch.tensor(log_probs)
+            self.assertTrue(torch.allclose(stats["logp"], sampled, atol=1e-5))
+            self.assertTrue((stats["logp_node"][chosen == 1] == 0).all())
+            self.assertTrue((stats["ent_node"][chosen == 1] == 0).all())
+            policy.ac.zero_grad()
+            stats["logp"].sum().backward()
+            self.assertTrue(all(p.grad.isfinite().all() for p in policy.ac.parameters() if p.grad is not None))
+
+    def test_per_step_totals_count_failures_and_rewards_by_step(self):
+        self.assertEqual(per_step_totals([[1.0, None, 2.0], [0.5, None]]), {
+            "step_actions": [2, 2, 1], "step_invalid_actions": [0, 2, 0], "step_rewards": [1.5, 0, 2.0]})
+        self.assertEqual(per_step_totals([])["step_actions"], [])
 
     def test_failure_reasons_name_the_first_violated_constraint(self):
         pallete = self.policy(True)[1].ac.pallete
